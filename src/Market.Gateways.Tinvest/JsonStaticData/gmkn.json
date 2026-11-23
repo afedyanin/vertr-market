@@ -1,0 +1,53 @@
+[
+{
+  "id": 80,
+  "externalId": "509edd0c-129c-4ee2-934d-7f6246126da1",
+  "isin": "RU0007288411",
+  "ticker": "GMKN",
+  "classCode": "TQBR",
+  "name": "Норильский никель",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 10,
+  "minPriceIncrement": 0.02,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 81,
+  "externalId": "8404feff-c28c-4eb7-9006-f3a69854f5a2",
+  "isin": null,
+  "ticker": "GKZ6",
+  "classCode": "SPBFUT",
+  "name": "GMKN-12.26 Норильский никель",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 10,
+  "basicAsset": "GMKN",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 82,
+  "externalId": "ca6be088-68e8-4e9c-b290-0121baa86117",
+  "isin": null,
+  "ticker": "GKH7",
+  "classCode": "SPBFUT",
+  "name": "GMKN-3.27 Норильский никель",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 10,
+  "basicAsset": "GMKN",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]

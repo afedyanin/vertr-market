@@ -1,0 +1,53 @@
+[
+{
+  "id": 60,
+  "externalId": "8e2b0325-0292-4654-8a18-4f63ed3b0e09",
+  "isin": "RU000A0JP5V6",
+  "ticker": "VTBR",
+  "classCode": "TQBR",
+  "name": "Банк ВТБ",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 1,
+  "minPriceIncrement": 0.005,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 61,
+  "externalId": "b6a079a6-1ed7-4665-8909-7466b89220bd",
+  "isin": null,
+  "ticker": "VBZ6",
+  "classCode": "SPBFUT",
+  "name": "VTBR-12.26 ВТБ",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 100,
+  "basicAsset": "VTBR",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 62,
+  "externalId": "306dc720-4d50-436c-be05-d83966a642c8",
+  "isin": null,
+  "ticker": "VBH7",
+  "classCode": "SPBFUT",
+  "name": "VTBR-3.27 ВТБ",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 100,
+  "basicAsset": "VTBR",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]

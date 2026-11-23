@@ -1,0 +1,53 @@
+[
+{
+  "id": 110,
+  "externalId": "10e17a87-3bce-4a1f-9dfc-720396f98a3c",
+  "isin": "NL0009805522",
+  "ticker": "YNDX",
+  "classCode": "TQBR",
+  "name": "Nebius Group N.V.",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 1,
+  "minPriceIncrement": 0.2,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 111,
+  "externalId": "5ada8ce6-20bc-4582-85b3-ab2d0cd06822",
+  "isin": null,
+  "ticker": "YDZ6",
+  "classCode": "SPBFUT",
+  "name": "YDEX-12.26 Яндекс",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 1,
+  "basicAsset": "YDEX",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 112,
+  "externalId": "854b178f-60de-4cda-ae07-927aee82b043",
+  "isin": null,
+  "ticker": "YDH7",
+  "classCode": "SPBFUT",
+  "name": "YDEX-3.27 Яндекс",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 1,
+  "basicAsset": "YDEX",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]

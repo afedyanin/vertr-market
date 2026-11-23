@@ -1,0 +1,53 @@
+[
+{
+  "id": 100,
+  "externalId": "88468f6c-c67a-4fb4-a006-53eed803883c",
+  "isin": "RU0009033591",
+  "ticker": "TATN",
+  "classCode": "TQBR",
+  "name": "Татнефть",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 1,
+  "minPriceIncrement": 0.1,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 101,
+  "externalId": "768b83d7-c3bf-4774-bdaa-6e702923f544",
+  "isin": null,
+  "ticker": "TTZ6",
+  "classCode": "SPBFUT",
+  "name": "TATN-12.26 Татнефть",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 100,
+  "basicAsset": "TATN",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 102,
+  "externalId": "b33d1f05-74b4-4e10-a413-bce91554e49a",
+  "isin": null,
+  "ticker": "TTH7",
+  "classCode": "SPBFUT",
+  "name": "TATN-3.27 Татнефть",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 100,
+  "basicAsset": "TATN",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]

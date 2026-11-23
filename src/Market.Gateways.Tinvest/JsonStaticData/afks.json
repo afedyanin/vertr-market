@@ -1,0 +1,53 @@
+[
+{
+  "id": 130,
+  "externalId": "53b67587-96eb-4b41-8e0c-d2e3c0bdd234",
+  "isin": "RU000A0DQZE3",
+  "ticker": "AFKS",
+  "classCode": "TQBR",
+  "name": "АФК Система",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 100,
+  "minPriceIncrement": 0.001,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 131,
+  "externalId": "e6fcb837-c67f-4286-9d16-c6dfa7a04480",
+  "isin": null,
+  "ticker": "AKZ6",
+  "classCode": "SPBFUT",
+  "name": "AFKS-12.26 АФК Система",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 1000,
+  "basicAsset": "AFKS",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 132,
+  "externalId": "95479f79-06de-43db-a25a-d2d0b4df77d2",
+  "isin": null,
+  "ticker": "AKH7",
+  "classCode": "SPBFUT",
+  "name": "AFKS-3.27 АФК Система",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 1000,
+  "basicAsset": "AFKS",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]

@@ -49,5 +49,56 @@
     "basicAsset": "GAZP",
     "assetType": "TYPE_SECURITY",
     "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
-  }
+  },
+{
+  "id": 23,
+  "externalId": "0a608b51-92be-403b-bc0c-fc23d9143c43",
+  "isin": null,
+  "ticker": "GZH7",
+  "classCode": "SPBFUT",
+  "name": "GAZR-3.27 Газпром",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 100,
+  "basicAsset": "GAZP",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 24,
+  "externalId": "b72f68cc-0c33-4df2-85bf-30ccba2487f5",
+  "isin": null,
+  "ticker": "GZM7",
+  "classCode": "SPBFUT",
+  "name": "GAZR-6.27 Газпром",
+  "currency": "rub",
+  "expDate": "2027-06-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 100,
+  "basicAsset": "GAZP",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 25,
+  "externalId": "25c9858e-42d5-4133-9c98-654f4a3e4e54",
+  "isin": null,
+  "ticker": "GZU7",
+  "classCode": "SPBFUT",
+  "name": "GAZR-9.27 Газпром",
+  "currency": "rub",
+  "expDate": "2027-09-17T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 100,
+  "basicAsset": "GAZP",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
 ]

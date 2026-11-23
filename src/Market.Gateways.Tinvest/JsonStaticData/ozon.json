@@ -1,0 +1,53 @@
+[
+{
+  "id": 40,
+  "externalId": "75e003c2-ca14-4980-8d7b-e82ec6b6ffe1",
+  "isin": "RU000A10CW95",
+  "ticker": "OZON",
+  "classCode": "TQBR",
+  "name": "Озон",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 1,
+  "minPriceIncrement": 0.5,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 41,
+  "externalId": "b21c0bee-6845-432c-91da-7e75d037f25a",
+  "isin": null,
+  "ticker": "ONZ6",
+  "classCode": "SPBFUT",
+  "name": "OZON-12.26 Озон",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 1,
+  "basicAsset": "OZON",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 42,
+  "externalId": "e1deaa30-5c1d-4bc3-887b-a9700f68904e",
+  "isin": null,
+  "ticker": "ONH7",
+  "classCode": "SPBFUT",
+  "name": "OZON-3.27 Озон",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 1,
+  "basicAsset": "OZON",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]

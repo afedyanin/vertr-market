@@ -1,0 +1,53 @@
+[
+{
+  "id": 120,
+  "externalId": "10620843-28ce-44e8-80c2-f26ceb1bd3e1",
+  "isin": "RU000A0JNAA8",
+  "ticker": "PLZL",
+  "classCode": "TQBR",
+  "name": "Полюс",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 1,
+  "minPriceIncrement": 0.2,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 121,
+  "externalId": "5ff38513-151c-4068-b6bd-aa29287e9345",
+  "isin": null,
+  "ticker": "PXZ6",
+  "classCode": "SPBFUT",
+  "name": "PLZLM-12.26 Полюс Золото",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 10,
+  "basicAsset": "PLZL",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 122,
+  "externalId": "10c41014-3b02-4497-99a9-fd8b9816d6c1",
+  "isin": null,
+  "ticker": "PXH7",
+  "classCode": "SPBFUT",
+  "name": "PLZLM-3.27 Полюс Золото",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 10,
+  "basicAsset": "PLZL",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]

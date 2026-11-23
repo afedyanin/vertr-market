@@ -1,0 +1,53 @@
+[
+{
+  "id": 50,
+  "externalId": "b71bd174-c72c-41b0-a66f-5f9073e0d1f5",
+  "isin": "RU000A106YF0",
+  "ticker": "VKCO",
+  "classCode": "TQBR",
+  "name": "ВК",
+  "currency": "rub",
+  "expDate": null,
+  "lotSize": 1,
+  "minPriceIncrement": 0.05,
+  "minPriceIncrementAmount": null,
+  "basicAssetSize": null,
+  "basicAsset": null,
+  "assetType": "Common",
+  "assetKind": null
+},
+{
+  "id": 51,
+  "externalId": "55f41a78-de4c-4240-9b64-ea19f3490ecf",
+  "isin": null,
+  "ticker": "VKZ6",
+  "classCode": "SPBFUT",
+  "name": "VKCO-12.26 ВК",
+  "currency": "rub",
+  "expDate": "2026-12-18T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 10,
+  "basicAsset": "VKCO",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+},
+{
+  "id": 52,
+  "externalId": "1ab94c80-16ce-466c-a453-f9584709f2a8",
+  "isin": null,
+  "ticker": "VKH7",
+  "classCode": "SPBFUT",
+  "name": "VKCO-3.27 ВК",
+  "currency": "rub",
+  "expDate": "2027-03-19T00:00:00Z",
+  "lotSize": 1,
+  "minPriceIncrement": 1,
+  "minPriceIncrementAmount": 1,
+  "basicAssetSize": 10,
+  "basicAsset": "VKCO",
+  "assetType": "TYPE_SECURITY",
+  "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+}
+]
