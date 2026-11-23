@@ -111,8 +111,14 @@ public static class Program
 
         // Load static data
         var options = app.Services.GetRequiredService<IOptions<TinvestSettings>>();
+        var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
+        var logger = loggerFactory.CreateLogger<TinvestSettings>();
+
+        var staticDataPath = options.Value.StaticDataDirectory;
+        logger.LogInformation("Loading assets from: {StaticDataPath}", staticDataPath);
+
         var staticDataProvider = app.Services.GetRequiredService<IStaticDataProvider>();
-        await staticDataProvider.LoadFrom(options.Value.StaticDataDirectory);
+        await staticDataProvider.LoadFrom(staticDataPath);
 
         await app.RunAsync();
     }
