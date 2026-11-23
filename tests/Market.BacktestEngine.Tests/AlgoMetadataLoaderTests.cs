@@ -165,6 +165,56 @@ public class AlgoMetadataLoaderTests
     }
 
     [Test]
+    public void CreateStrategy_RandomPair_ReturnsExpectedType()
+    {
+        const string json = """
+            {
+              "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
+              "assetX": 1,
+              "assetY": 5,
+              "algoType": "RandomPairTradingStrategy",
+              "algoParams": {
+                "EntryIntensityPerMinute": 5.0,
+                "ExitIntensityPerMinute": 2.0,
+                "MaxLots": 3,
+                "RandomSeed": 42
+              }
+            }
+            """;
+
+        var metadata = AlgoMetadataLoader.ParseJson(json);
+
+        var strategy = AlgoMetadataLoader.CreateStrategy(metadata);
+
+        Assert.That(strategy, Is.InstanceOf<RandomPairTradingStrategy>());
+    }
+
+    [TestCase("EntryIntensityPerMinute", "-1")]
+    [TestCase("ExitIntensityPerMinute", "-1")]
+    [TestCase("MaxHoldingSeconds", "-1")]
+    [TestCase("InitialBeta", "0")]
+    [TestCase("RandomSeed", "1.5")]
+    public void CreateStrategy_InvalidRandomPairParameters_ThrowsConfigurationError(string key, string value)
+    {
+        var json = $$"""
+            {
+              "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
+              "assetX": 1,
+              "assetY": 5,
+              "algoType": "RandomPairTradingStrategy",
+              "algoParams": {
+                "{{key}}": {{value}}
+              }
+            }
+            """;
+
+        var metadata = AlgoMetadataLoader.ParseJson(json);
+
+        Assert.Throws<BacktestConfigurationException>(
+            () => AlgoMetadataLoader.CreateStrategy(metadata));
+    }
+
+    [Test]
     public void CreateStrategy_UnknownAlgoType_ThrowsConfigurationError()
     {
         const string json = """

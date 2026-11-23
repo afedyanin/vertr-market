@@ -15,6 +15,7 @@ public static class AlgoFactory
             nameof(DynamicKalmanMidPriceAlgo) => new DynamicKalmanMidPriceAlgo(algoMetadata),
             nameof(DynamicKalmanVwapAlgo) => new DynamicKalmanVwapAlgo(algoMetadata),
             nameof(KalmanFilterBasicStrategy) => new KalmanFilterBasicStrategy(algoMetadata),
+            nameof(RandomPairTradingStrategy) => new RandomPairTradingStrategy(algoMetadata),
             nameof(DummyRandomAlgo) => new DummyRandomAlgo(algoMetadata),
             _ => throw new NotImplementedException($"Unknown AlgoType={algoMetadata.AlgoType}"),
         };

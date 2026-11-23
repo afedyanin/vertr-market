@@ -147,6 +147,52 @@ public class BacktestRunnerTests
         });
     }
 
+    [Test]
+    public async Task RunAsync_RandomPairStrategy_TradesAndEndsFlat()
+    {
+        // Arrange: высокая интенсивность входа/выхода и воспроизводимый seed.
+        var strategy = new RandomPairTradingStrategy(new AlgoMetadata
+        {
+            StrategyId = Guid.NewGuid(),
+            AssetX = AssetX,
+            AssetY = AssetY,
+            AlgoType = nameof(RandomPairTradingStrategy),
+            AlgoParams = new Dictionary<string, double>
+            {
+                [AlgoMetadata.Keys.EntryIntensityPerMinute] = 60_000.0,
+                [AlgoMetadata.Keys.ExitIntensityPerMinute] = 60_000.0,
+                [AlgoMetadata.Keys.MaxLots] = 3,
+                [AlgoMetadata.Keys.RandomSeed] = 42,
+            },
+        });
+
+        var books = new List<OrderBookDepth>();
+        for (var i = 0; i < 60; i++)
+        {
+            var timestamp = StartTime.AddSeconds(i);
+            books.Add(Book(timestamp, AssetX, bid: 99, ask: 101));
+            books.Add(Book(timestamp, AssetY, bid: 149, ask: 151));
+        }
+
+        // Act
+        var result = await BacktestRunner.RunAsync(
+            new BacktestRequest(
+                strategy,
+                AsAsync(books),
+                new BacktestExecutionOptions()));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.SignalCount, Is.GreaterThan(0));
+            Assert.That(result.TradeCount, Is.GreaterThan(0));
+            Assert.That(result.Portfolio.Trades.Any(trade => trade.Qty > 0), Is.True);
+            Assert.That(result.Portfolio.Trades.Any(trade => trade.Qty < 0), Is.True);
+            Assert.That(result.Portfolio.Positions.Select(position => position.Quantity), Is.All.Zero);
+            Assert.That(strategy.HasOpenPosition, Is.False);
+        });
+    }
+
     private static KalmanFilterBasicStrategy CreateStrategy()
         => new(new AlgoMetadata
         {

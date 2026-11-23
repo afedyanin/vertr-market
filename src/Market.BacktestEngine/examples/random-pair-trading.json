@@ -1,0 +1,16 @@
+{
+  "strategyId": "6f1c7c1e-2b7a-4a1e-9f2b-7c3d5e8a1b40",
+  "assetX": 1,
+  "assetY": 5,
+  "algoType": "RandomPairTradingStrategy",
+  "algoParams": {
+    "EntryIntensityPerMinute": 2.0,
+    "ExitIntensityPerMinute": 1.0,
+    "MaxHoldingSeconds": 300,
+    "MaxLots": 5,
+    "LotSizeX": 1,
+    "LotSizeY": 1,
+    "InitialBeta": 1.0,
+    "RandomSeed": 42
+  }
+}
