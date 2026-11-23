@@ -21,7 +21,7 @@ public static class Program
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true)
             .AddEnvironmentVariables()
-            .AddCommandLine(args) // MarketApiSettings:AssetId
+            .AddCommandLine(args)
             .Build();
 
         Log.Logger = new LoggerConfiguration()
