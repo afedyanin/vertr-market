@@ -12,6 +12,9 @@ namespace Market.FileWriter;
 
 public static class Program
 {
+    private const string OutputTemplate =
+        "[{Timestamp:HH:mm:ss.fff} {Level:u3}][{ThreadId}][{SourceContext}] {Message:lj} {NewLine}{Exception}";
+
     public static async Task Main(string[] args)
     {
         var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
@@ -24,9 +27,23 @@ public static class Program
             .AddCommandLine(args)
             .Build();
 
-        Log.Logger = new LoggerConfiguration()
+        // Sink-и задаются в коде, а не в appsettings: Serilog не умеет накладывать
+        // массивы WriteTo из разных файлов, и при двух конфигах sink дублируется.
+        // В контейнере логи идут только в stdout, чтобы их собирал Docker.
+        var loggerConfiguration = new LoggerConfiguration()
             .ReadFrom.Configuration(configuration)
-            .CreateLogger();
+            .WriteTo.Console(outputTemplate: OutputTemplate);
+
+        if (!string.Equals(environment, "Docker", StringComparison.OrdinalIgnoreCase))
+        {
+            loggerConfiguration = loggerConfiguration.WriteTo.File(
+                path: "logs/host-.log",
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 31,
+                outputTemplate: OutputTemplate);
+        }
+
+        Log.Logger = loggerConfiguration.CreateLogger();
 
         try
         {
@@ -36,6 +53,13 @@ public static class Program
 
             builder.ConfigureServices((context, services) =>
             {
+                services.AddOptions<FileWriterSettings>()
+                    .BindConfiguration(FileWriterSettings.SectionName)
+                    .Validate(
+                        settings => !string.IsNullOrWhiteSpace(settings.OutputDirectory),
+                        $"{FileWriterSettings.SectionName}:{nameof(FileWriterSettings.OutputDirectory)} must be specified.")
+                    .ValidateOnStart();
+
                 // Redis consumers
                 var redisConnectionString = configuration.GetConnectionString("Redis");
                 services.AddSingleton<IConnectionMultiplexer>(sp => ConnectionMultiplexer.Connect(redisConnectionString!));

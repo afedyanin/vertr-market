@@ -29,6 +29,23 @@ services:
       - TinvestSettings__InvestApiSettings__AccessToken=${TINVEST_TOKEN:?Set TINVEST_TOKEN in .env}
       - TinvestSettings__AccountId=${TINVEST_ACCOUNT_ID:?Set TINVEST_ACCOUNT_ID in .env}
 
+  filewriter:
+    image: vertr_market_filewriter_image
+    build:
+      context: .
+      dockerfile: src/Market.FileWriter/Dockerfile
+    networks:
+      - infra_infra
+    environment:
+      - DOTNET_ENVIRONMENT=Docker
+      - ConnectionStrings__Redis=redis:6379
+      - FileWriterSettings__OutputDirectory=/data/books
+    volumes:
+      # Каталог на хосте: книги пишутся напрямую на диск, минуя слой контейнера.
+      - type: bind
+        source: ${BOOKS_HOST_DIR:-./books}
+        target: /data/books
+
 networks:
   infra_infra:
     external: true

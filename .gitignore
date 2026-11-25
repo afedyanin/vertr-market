@@ -440,3 +440,7 @@ src/Market.Gateways.Tinvest/tinvest/
 /src/Market.Gateways.Tinvest/appsettings.Development.json
 /src/Market.Gateways.Tinvest/appsettings.Docker.json
 /src/Market.ConsoleApp/appsettings.Development.json
+
+# Recorded order books (Market.FileWriter)
+/books/
+/src/Market.FileWriter/books/

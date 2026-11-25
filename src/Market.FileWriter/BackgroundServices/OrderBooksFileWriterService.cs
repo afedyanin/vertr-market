@@ -4,6 +4,7 @@ using Market.Core.Models;
 using MessagePack;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Market.FileWriter.BackgroundServices;
 
@@ -11,10 +12,13 @@ public class OrderBooksFileWriterService : BackgroundService
 {
     private const int BatchSize = 1000;
     private static readonly TimeSpan BatchTimeout = TimeSpan.FromSeconds(5);
-    private const string BaseDirectory = "books";
 
     private readonly ChannelReader<OrderBookDepth> _reader;
     private readonly ILogger<OrderBooksFileWriterService> _logger;
+
+    // Каталог для файлов книг задаётся конфигурацией
+    // (FileWriterSettings:OutputDirectory), а не прошит в коде.
+    private readonly string _outputDirectory;
 
     // Состояние текущего файла
     private DateTime _currentFileDate = DateTime.MinValue;
@@ -23,16 +27,24 @@ public class OrderBooksFileWriterService : BackgroundService
 
     public OrderBooksFileWriterService(
         Channel<OrderBookDepth> channel,
-        ILoggerFactory loggerFacrtory)
+        IOptions<FileWriterSettings> settings,
+        ILoggerFactory loggerFactory)
     {
         _reader = channel.Reader;
-        _logger = loggerFacrtory.CreateLogger<OrderBooksFileWriterService>();
+        _logger = loggerFactory.CreateLogger<OrderBooksFileWriterService>();
 
-        // Создаем директорию, если её нет
-        if (!Directory.Exists(BaseDirectory))
+        var outputDirectory = settings.Value.OutputDirectory;
+
+        if (string.IsNullOrWhiteSpace(outputDirectory))
         {
-            Directory.CreateDirectory(BaseDirectory);
+            throw new InvalidOperationException(
+                $"{FileWriterSettings.SectionName}:{nameof(FileWriterSettings.OutputDirectory)} must be specified.");
         }
+
+        _outputDirectory = Path.GetFullPath(outputDirectory);
+        Directory.CreateDirectory(_outputDirectory);
+
+        _logger.LogInformation("Order book output directory: {OutputDirectory}", _outputDirectory);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -149,8 +161,8 @@ public class OrderBooksFileWriterService : BackgroundService
             await CloseCurrentFileAsync().ConfigureAwait(false);
 
             _currentFileDate = today;
-            // Формируем имя файла вида: logs/books_2026-10-05.bin.gz
-            string filePath = Path.Combine(BaseDirectory, $"books_{today:yyyy-MM-dd}.bin.gz");
+            // Формируем имя файла вида: books/books_2026-10-05.bin.gz
+            string filePath = Path.Combine(_outputDirectory, $"books_{today:yyyy-MM-dd}.bin.gz");
 
             _logger.LogInformation("Open file to write: {FilePath}", filePath);
 

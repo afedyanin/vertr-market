@@ -92,6 +92,7 @@ Copy-Item .env.example .env
 ```dotenv
 TINVEST_TOKEN=<токен sandbox-доступа>
 TINVEST_ACCOUNT_ID=<идентификатор sandbox-аккаунта>
+BOOKS_HOST_DIR=./books
 ```
 
 `.env` не должен попадать в git. Не коммитьте `appsettings.*.json` с реальными
@@ -107,8 +108,23 @@ docker compose -f compose.yaml up --build
 |---|---|---|
 | Market.Host | http://localhost:7001 | http://localhost:5001 |
 | Market.Gateways.Tinvest | http://localhost:7002 | http://localhost:5002 |
+| Market.FileWriter | без порта, пишет в `${BOOKS_HOST_DIR:-./books}` | `books/` в рабочем каталоге |
 | Swagger UI | `/swagger` | `/swagger` |
 | Prometheus-метрики | `/metrics` | `/metrics` |
+
+`Market.FileWriter` стартует вместе с остальными сервисами и пишет книги в
+bind-mount каталог на хосте. По умолчанию это `./books` рядом с
+`compose.yaml`; путь можно переопределить переменной `BOOKS_HOST_DIR` в
+`.env`. Внутри контейнера каталог задаётся
+`FileWriterSettings__OutputDirectory=/data/books`.
+
+На Linux каталог хоста должен быть доступен на запись пользователю
+контейнера (`APP_UID`, по умолчанию `1654`).
+
+`Market.FileWriter` всегда пишет логи в stdout (их собирает Docker). Локальный
+запуск дополнительно дублирует их в `logs/host-.log`; в контейнере файловый
+sink отключён. Sink-и настраиваются в коде, потому что Serilog не умеет
+накладывать массивы `WriteTo` из нескольких `appsettings*.json`.
 
 Проверка:
 
@@ -130,6 +146,7 @@ export TinvestSettings__AccountId=<account-id>
 
 dotnet run --project src/Market.Gateways.Tinvest
 dotnet run --project src/Market.Host
+dotnet run --project src/Market.FileWriter
 ```
 
 ```powershell
@@ -139,6 +156,7 @@ $env:TinvestSettings__AccountId = "<account-id>"
 
 dotnet run --project src/Market.Gateways.Tinvest
 dotnet run --project src/Market.Host
+dotnet run --project src/Market.FileWriter
 ```
 
 Порты локального запуска заданы в `Properties/launchSettings.json`
@@ -155,7 +173,7 @@ dotnet run --project src/Market.Host
 | `src/Market.Host` | Web API управления стратегиями и портфелями, runtime стратегий |
 | `src/Market.Infrastructure` | Redis publishers/subscribers, реализации репозиториев, общие сервисы |
 | `src/Market.ApiClient` | DTO-контракты ответов Host API. HTTP-клиент (Refit) пока не реализован |
-| `src/Market.FileWriter` | Утилита записи потока стаканов из Redis в `books/books_YYYY-MM-DD.bin.gz` |
+| `src/Market.FileWriter` | Утилита записи потока стаканов из Redis в `books_YYYY-MM-DD.bin.gz` (каталог настраивается) |
 | `src/Market.BacktestEngine` | Консольный бэктестер: прогон стратегии по записанным стаканам в `Portfolio` JSON |
 | `tests/Market.Core.Tests` | NUnit-тесты ядра |
 | `tests/Market.Infrastructure.Tests` | NUnit-тесты инфраструктуры |
@@ -240,6 +258,7 @@ curl -X POST http://localhost:7001/algos \
 | `TinvestSettings:StaticDataDirectory` | `TinvestSettings__StaticDataDirectory` | `JsonStaticData` | Каталог JSON-справочников |
 | `TinvestSettings:OrderRequestTimeout` | `TinvestSettings__OrderRequestTimeout` | `10s` | Таймаут запроса ордера |
 | `TinvestSettings:SignalMaxAge` | `TinvestSettings__SignalMaxAge` | `5s` | Устаревшие сигналы отбрасываются |
+| `FileWriterSettings:OutputDirectory` | `FileWriterSettings__OutputDirectory` | `books` | Каталог для `books_YYYY-MM-DD.bin.gz`; в Docker — `/data/books` |
 | `MarketApiSettings:BaseUrl` | `MarketApiSettings__BaseUrl` | — | Сейчас не используется |
 | `TinvestSettings:OutputDirectory` | — | `tinvest` | Сейчас не используется |
 | `TinvestSettings:TradeAggergationInterval` | — | `5s` | Сейчас не используется |
@@ -275,7 +294,8 @@ curl -X POST http://localhost:7001/algos \
 
 ## Формат файлов order books
 
-`Market.FileWriter` пишет файлы `books/books_YYYY-MM-DD.bin.gz`:
+`Market.FileWriter` пишет файлы `books/books_YYYY-MM-DD.bin.gz` (каталог
+задаётся `FileWriterSettings:OutputDirectory`):
 
 - gzip-сжатый поток;
 - батчи `List<OrderBookDepth>` по 1000 записей или раз в 5 секунд;
