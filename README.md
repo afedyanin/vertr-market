@@ -25,19 +25,6 @@
 
 ## Архитектура
 
-```mermaid
-flowchart LR
-    TInvest[T-Invest API] -->|order books / trades / orders, gRPC| Gateway[Market.Gateways.Tinvest]
-    Gateway -->|books:{assetId}| Redis[(Redis pub/sub)]
-    Gateway -->|trades:{assetId}| Redis
-    Redis -->|books:*| Host[Market.Host]
-    Host -->|signals:{assetX}:{assetY}| Redis
-    Redis -->|signals:*| Gateway
-    Gateway -->|orders| TInvest
-    Redis -->|trades:*| Host
-    Host --> Portfolio[Портфели и позиции в памяти]
-```
-
 Основные процессы:
 
 1. **Market.Gateways.Tinvest** подписывается на стрим стаканов T-Invest,
@@ -385,12 +372,3 @@ dotnet run --project src/Market.BacktestEngine -- \
 - Параметры стратегии описываются ключами `AlgoMetadata.Keys` и передаются в
   `algoParams` при создании.
 
-## Документация
-
-- [`docs/qty2lots.md`](docs/qty2lots.md) — черновик по расчёту лотов из
-  коэффициента beta. В коде используется `ApproximateLotCalculator`; примеры из
-  документа могут не совпадать с текущим API.
-
-## Лицензия
-
-Файл `LICENSE` в репозитории отсутствует, условия использования не определены.
