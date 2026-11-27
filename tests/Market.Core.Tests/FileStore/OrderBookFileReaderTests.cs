@@ -14,11 +14,9 @@ public class OrderBookFileReaderTests
         {
             if (book.AssetId == (ushort)assetId && book.IsValid)
             {
-                // Console.WriteLine($"#{booksCount++} {book.Timestamp:O} Bid={book.BestBid:N} Ask={book.BestAsk:N} Mid={book.MidPrice:N}");
-                // var json = JsonSerializer.Serialize(book, book.GetType());
-                // Console.WriteLine($"#{booksCount++} {json}");
+                Console.WriteLine($"#{booksCount} {book.Timestamp:O} Bid={book.BestBid:N} Ask={book.BestAsk:N} Mid={book.MidPrice:N}");
 
-                if (booksCount > 1000)
+                if (booksCount++ > 1000)
                 {
                     break;
                 }

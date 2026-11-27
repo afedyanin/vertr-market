@@ -11,8 +11,6 @@ public class BacktestSampleTests
         var books = OrderBookFileReader.ReadAsync(booksFilePath);
         var algoMetadata = AlgoMetadataLoader.Load(strategyFilePath);
         var strategy = AlgoFactory.Create(algoMetadata);
-
-        var booksCount = 0;
         var signalsCount = 0;
 
         await foreach (var book in books)
@@ -33,13 +31,8 @@ public class BacktestSampleTests
             {
                 Console.WriteLine($"#{signalsCount++} Time={book.Timestamp:O} XQty={signal.XQtyLots} YQty={signal.YQtyLots}");
             }
-
-            if (booksCount++ > 1000)
-            {
-                break;
-            }
         }
 
-        Assert.That(booksCount, Is.GreaterThan(0));
+        Assert.That(signalsCount, Is.GreaterThan(0));
     }
 }

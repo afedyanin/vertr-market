@@ -8,8 +8,7 @@ namespace Market.Core.Tests.Algos.PairTrading;
 
 public class KalmanMidPriceAlgoTestsBack
 {
-    [TestCase("Data\\books_2026-10-05.bin.gz")]
-    [TestCase("Data\\books_2026-10-06.bin.gz")]
+    [TestCase("Books\\books_2026-11-27.bin.gz")]
     public async Task BackTestSimple(string filePath)
     {
         using var cts = new CancellationTokenSource();
@@ -65,8 +64,8 @@ public class KalmanMidPriceAlgoTestsBack
     {
         var meta = new AlgoMetadata
         {
-            AssetX = 1,
-            AssetY = 5,
+            AssetX = 10,
+            AssetY = 12,
             StrategyId = Guid.NewGuid(),
             AlgoType = nameof(KalmanMidPriceAlgo),
         };

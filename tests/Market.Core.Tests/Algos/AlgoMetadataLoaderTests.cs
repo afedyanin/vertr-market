@@ -216,7 +216,7 @@ public class AlgoMetadataLoaderTests
     }
 
     [Test]
-    public void CreateStrategy_UnknownAlgoType_ThrowsConfigurationError()
+    public void CreateStrategy_UnknownAlgoType_ThrowsError()
     {
         const string json = """
             {

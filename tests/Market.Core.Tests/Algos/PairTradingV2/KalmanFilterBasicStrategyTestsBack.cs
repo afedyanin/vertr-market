@@ -17,11 +17,10 @@ namespace Market.Core.Tests.Algos.PairTradingV2;
 [TestFixture]
 public class KalmanFilterBasicStrategyTestsBack
 {
-    private const ushort AssetX = 1;
-    private const ushort AssetY = 5;
+    private const ushort AssetX = 10;
+    private const ushort AssetY = 12;
 
-    [TestCase("Data\\books_2026-10-05.bin.gz")]
-    [TestCase("Data\\books_2026-10-06.bin.gz")]
+    [TestCase("Books\\books_2026-11-27.bin.gz")]
     public async Task BackTestSimple(string filePath)
     {
         var result = await RunFileAsync(
@@ -33,8 +32,7 @@ public class KalmanFilterBasicStrategyTestsBack
         AssertCompleted(result);
     }
 
-    [TestCase("Data\\books_2026-10-05.bin.gz")]
-    [TestCase("Data\\books_2026-10-06.bin.gz")]
+    [TestCase("Books\\books_2026-11-27.bin.gz")]
     public async Task BackTestWithCosts(string filePath)
     {
         const double commissionPercent = 0.05;
@@ -61,8 +59,7 @@ public class KalmanFilterBasicStrategyTestsBack
         }
     }
 
-    [TestCase("Data\\books_2026-10-05.bin.gz")]
-    [TestCase("Data\\books_2026-10-06.bin.gz")]
+    [TestCase("Books\\books_2026-11-27.bin.gz")]
     public async Task BackTestWithPartialFills(string filePath)
     {
         var result = await RunFileAsync(
@@ -81,8 +78,7 @@ public class KalmanFilterBasicStrategyTestsBack
             "With MaxTradeLots=1 each trade must be no more than one lot");
     }
 
-    [TestCase("Data\\books_2026-10-05.bin.gz")]
-    [TestCase("Data\\books_2026-10-06.bin.gz")]
+    [TestCase("Books\\books_2026-11-27.bin.gz")]
     public async Task BackTest_CostsReduceResult(string filePath)
     {
         var withoutCosts = await RunFileAsync(filePath, CreateStrategy(), new BacktestExecutionOptions());
