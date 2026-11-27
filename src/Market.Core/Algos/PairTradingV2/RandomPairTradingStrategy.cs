@@ -100,15 +100,12 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
         }
     }
 
-    /// <summary>
-    /// Reconciles the internal position with the actual portfolio position.
-    /// </summary>
-    public void ReconcilePosition(int xQtyLots, int yQtyLots)
+    public void ReconcilePosition(decimal xQty, decimal yQty)
     {
         lock (_sync)
         {
-            _openXQtyLots = xQtyLots;
-            _openYQtyLots = yQtyLots;
+            _openXQtyLots = ToLots(xQty / _lotSizeX);
+            _openYQtyLots = ToLots(yQty / _lotSizeY);
 
             if (!HasOpenPosition)
             {
@@ -116,6 +113,9 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
             }
         }
     }
+
+    private static int ToLots(decimal quantity)
+        => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
 
     // Signals are generated only on the Y event so that a single pair of books
     // does not produce two independent decisions.

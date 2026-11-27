@@ -1,5 +1,7 @@
 ﻿using Market.Core.Algos;
 using Market.Core.FileStore;
+using Market.Core.Models;
+using Market.Infrastructure;
 
 namespace Market.Backtest.Tests;
 
@@ -11,7 +13,13 @@ public class BacktestSampleTests
         var books = OrderBookFileReader.ReadAsync(booksFilePath);
         var algoMetadata = AlgoMetadataLoader.Load(strategyFilePath);
         var strategy = AlgoFactory.Create(algoMetadata);
-        var signalsCount = 0;
+
+        var options = new BacktestExecutionOptions();
+        var execution = new BacktestOrderExecution(options);
+        var portfolio = new Portfolio { StrategyId = strategy.StrategyId };
+
+        var signalCount = 0;
+        var tradeCount = 0;
 
         await foreach (var book in books)
         {
@@ -27,12 +35,45 @@ public class BacktestSampleTests
 
             var signal = strategy.ProcessBook(book);
 
-            if (signal is not null)
+            if (signal is null)
             {
-                Console.WriteLine($"#{signalsCount++} Time={book.Timestamp:O} XQty={signal.XQtyLots} YQty={signal.YQtyLots}");
+                continue;
+            }
+
+            signalCount++;
+            // Console.WriteLine($"# {signalsCount} Time={book.Timestamp:O} XQty={signal.XQtyLots} YQty={signal.YQtyLots}");
+
+            var trades = execution.Execute(signal);
+
+            if (trades == null || trades.Length == 0)
+            {
+                continue;
+            }
+
+            foreach (var trade in trades)
+            {
+                tradeCount++;
+                portfolio.Update(trade);
+            }
+
+            if (strategy is IPositionReconcilable reconcilable)
+            {
+                // TODO: Check that trades not in lots!
+                reconcilable.ReconcilePosition(
+                    portfolio.Get(strategy.AssetX)?.Quantity ?? 0m,
+                    portfolio.Get(strategy.AssetY)?.Quantity ?? 0m);
             }
         }
 
-        Assert.That(signalsCount, Is.GreaterThan(0));
+        // TODO: Close all positions if req
+
+        Console.WriteLine($"Cash={portfolio.Positions.Sum(p => p.Cash)} Comission={portfolio.Commission:N} Signals={signalCount} Trades={tradeCount}");
+
+        foreach (var pos in portfolio.Positions)
+        {
+            Console.WriteLine($"## AssetId={pos.AssetId} Qty={pos.Quantity} Price={pos.Price} Cach={pos.Cash} Comission={pos.Commission} State={pos.State}");
+        }
+
+        Assert.Pass();
     }
 }

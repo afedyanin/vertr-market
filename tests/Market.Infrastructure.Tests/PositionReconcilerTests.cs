@@ -119,12 +119,12 @@ public class PositionReconcilerTests
         public ushort AssetY => PositionReconcilerTests.AssetY;
 
         public int CallCount { get; private set; }
-        public int LastXQtyLots { get; private set; }
-        public int LastYQtyLots { get; private set; }
+        public decimal LastXQtyLots { get; private set; }
+        public decimal LastYQtyLots { get; private set; }
 
         public PairTradingSignal? ProcessBook(OrderBookDepth book) => null;
 
-        public void ReconcilePosition(int xQtyLots, int yQtyLots)
+        public void ReconcilePosition(decimal xQtyLots, decimal yQtyLots)
         {
             CallCount++;
             LastXQtyLots = xQtyLots;

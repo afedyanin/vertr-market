@@ -314,8 +314,8 @@ public class KalmanFilterBasicStrategyTestsBack
     private static void ReconcilePosition(KalmanFilterBasicStrategy strategy, Portfolio portfolio)
     {
         strategy.ReconcilePosition(
-            ToLots(portfolio.Get(AssetX)?.Quantity ?? 0m),
-            ToLots(portfolio.Get(AssetY)?.Quantity ?? 0m));
+            portfolio.Get(AssetX)?.Quantity ?? 0m,
+            portfolio.Get(AssetY)?.Quantity ?? 0m);
     }
 
     private static int ToLots(decimal quantity)
