@@ -5,7 +5,7 @@ public static class SyntheticMarketDataGenerator
     public readonly record struct PriceTick(double Y, double X, double TrueBeta, double TrueAlpha);
 
     /// <summary>
-    /// Генерирует нормальное распределение N(mean, stdDev) методом Бокса-Мюллера.
+    /// Generates a normal distribution N(mean, stdDev) using the Box-Muller transform.
     /// </summary>
     private static double NextGaussian(Random rng, double mean = 0.0, double stdDev = 1.0)
     {
@@ -16,8 +16,8 @@ public static class SyntheticMarketDataGenerator
     }
 
     /// <summary>
-    /// 1. Стационарная коинтеграция: Y = trueBeta * X + trueAlpha + noise.
-    /// X движется как геометрическое броуновское движение (GBM).
+    /// 1. Stationary cointegration: Y = trueBeta * X + trueAlpha + noise.
+    /// X follows geometric Brownian motion (GBM).
     /// </summary>
     public static List<PriceTick> GenerateStationaryPair(
         int steps,
@@ -33,7 +33,7 @@ public static class SyntheticMarketDataGenerator
 
         for (int i = 0; i < steps; i++)
         {
-            // Случайное блуждание для X (волатильность ~1% за шаг)
+            // Random walk for X (volatility ~1% per step)
             x *= Math.Exp(NextGaussian(rng, 0.0, 0.01));
             double noise = NextGaussian(rng, 0.0, noiseStdDev);
             double y = trueBeta * x + trueAlpha + noise;
@@ -45,7 +45,7 @@ public static class SyntheticMarketDataGenerator
     }
 
     /// <summary>
-    /// 2. Смена режима (Regime Shift): в середине выборки скачкообразно меняются Beta и Alpha.
+    /// 2. Regime shift: Beta and Alpha change abruptly in the middle of the sample.
     /// </summary>
     public static List<PriceTick> GenerateRegimeShiftPair(
         int steps,
@@ -73,7 +73,7 @@ public static class SyntheticMarketDataGenerator
     }
 
     /// <summary>
-    /// 3. Плавный дрейф параметров: Beta линейно или синусоидально меняется во времени.
+    /// 3. Smooth parameter drift: Beta changes linearly or sinusoidally over time.
     /// </summary>
     public static List<PriceTick> GenerateDriftingBetaPair(
         int steps,
@@ -101,7 +101,7 @@ public static class SyntheticMarketDataGenerator
     }
 
     /// <summary>
-    /// 4. Искусственный выброс (Mean Reversion Spike): резкое отклонение спреда для проверки Z-Score.
+    /// 4. Artificial spike (mean reversion spike): a sharp spread deviation to test the Z-score.
     /// </summary>
     public static List<PriceTick> GenerateWithOutlierSpike(
         int steps,
@@ -115,13 +115,13 @@ public static class SyntheticMarketDataGenerator
         var data = GenerateStationaryPair(steps, 100.0, trueBeta, trueAlpha, noiseStdDev, seed);
         var target = data[spikeStep];
 
-        // Добавляем искусственный шок к цене Y на одном шаге
+        // Add an artificial shock to the Y price at a single step
         data[spikeStep] = target with { Y = target.Y + spikeMagnitude };
         return data;
     }
 
     /// <summary>
-    /// 5. Разрушение коинтеграции (Divergence): после определенного шага Y уходит в независимый тренд.
+    /// 5. Cointegration breakdown (divergence): after a certain step, Y moves into an independent trend.
     /// </summary>
     public static List<PriceTick> GenerateDivergingPair(
         int steps,
@@ -140,7 +140,7 @@ public static class SyntheticMarketDataGenerator
             x *= Math.Exp(NextGaussian(rng, 0.0, 0.01));
             if (i >= divergeStep)
             {
-                // Накопление однонаправленного тренда (расхождение пары)
+                // Accumulation of a one-way trend (pair divergence)
                 divergence += 1.5;
             }
 

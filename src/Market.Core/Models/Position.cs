@@ -11,26 +11,26 @@ public class Position
     public decimal Cash { get; private set; } = 0;
 
     /// <summary>
-    /// Суммарная комиссия, уплаченная по сделкам этой позиции.
+    /// Total commission paid on trades for this position.
     /// </summary>
     public decimal Commission { get; private set; } = 0;
 
     /// <summary>
-    /// Обновляет состояние позиции при исполнении новой сделки.
+    /// Updates the position state when a new trade is executed.
     /// </summary>
-    /// <param name="tradeQty">Объем сделки (положительный для Buy, отрицательный для Sell)</param>
-    /// <param name="tradePrice">Цена сделки (должна быть > 0)</param>
-    /// <param name="commission">Комиссия по сделке в валюте счёта (неотрицательная)</param>
+    /// <param name="tradeQty">Trade quantity (positive for Buy, negative for Sell)</param>
+    /// <param name="tradePrice">Trade price (must be > 0)</param>
+    /// <param name="commission">Trade commission in the account currency (non-negative)</param>
     public void Update(decimal tradeQty, decimal tradePrice, decimal commission = 0)
     {
         if (tradePrice <= 0)
         {
-            throw new ArgumentException("Цена сделки должна быть больше нуля.", nameof(tradePrice));
+            throw new ArgumentException("Trade price must be greater than zero.", nameof(tradePrice));
         }
 
         if (commission < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(commission), commission, "Комиссия не может быть отрицательной.");
+            throw new ArgumentOutOfRangeException(nameof(commission), commission, "Commission cannot be negative.");
         }
 
         if (tradeQty == 0)
@@ -40,7 +40,7 @@ public class Position
 
         lock (_lock)
         {
-            // Комиссия всегда уменьшает денежный поток, независимо от направления сделки.
+            // Commission always reduces cash flow, regardless of the trade direction.
             Cash -= tradeQty * tradePrice + commission;
             Commission += commission;
             var newQty = Quantity + tradeQty;
@@ -48,7 +48,7 @@ public class Position
             switch (State)
             {
                 case PositionState.None:
-                    // Открытие позиции с нуля
+                    // Opening a position from zero
                     Price = tradePrice;
                     Quantity = newQty;
                     State = newQty > 0 ? PositionState.Long : PositionState.Short;
@@ -57,7 +57,7 @@ public class Position
                 case PositionState.Long:
                     if (newQty > 0)
                     {
-                        // Добор Long позиции -> пересчитываем среднюю цену только если объем увеличился
+                        // Adding to a Long position -> recalculate the average price only if the volume increased
                         if (tradeQty > 0)
                         {
                             Price = ((Quantity * Price) + (tradeQty * tradePrice)) / newQty;
@@ -67,14 +67,14 @@ public class Position
                     }
                     else if (newQty < 0)
                     {
-                        // Разворот из Long в Short (переворот позиции)
+                        // Reversal from Long to Short (position flip)
                         Price = tradePrice;
                         Quantity = newQty;
                         State = PositionState.Short;
                     }
                     else
                     {
-                        // Полное закрытие Long позиции
+                        // Full close of a Long position
                         Price = 0;
                         Quantity = 0;
                         State = PositionState.None;
@@ -85,7 +85,7 @@ public class Position
                 case PositionState.Short:
                     if (newQty < 0)
                     {
-                        // Добор Short позиции -> пересчитываем среднюю цену (tradeQty в данном случае отрицательный)
+                        // Adding to a Short position -> recalculate the average price (tradeQty is negative in this case)
                         if (tradeQty < 0)
                         {
                             Price = ((Quantity * Price) + (tradeQty * tradePrice)) / newQty;
@@ -95,14 +95,14 @@ public class Position
                     }
                     else if (newQty > 0)
                     {
-                        // Разворот из Short в Long (переворот позиции)
+                        // Reversal from Short to Long (position flip)
                         Price = tradePrice;
                         Quantity = newQty;
                         State = PositionState.Long;
                     }
                     else
                     {
-                        // Полное закрытие Short позиции
+                        // Full close of a Short position
                         Price = 0;
                         Quantity = 0;
                         State = PositionState.None;

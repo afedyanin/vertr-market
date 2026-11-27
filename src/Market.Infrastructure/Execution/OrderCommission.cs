@@ -1,13 +1,13 @@
 namespace Market.Infrastructure.Execution;
 
 /// <summary>
-/// Комиссия ордера, которую нужно отнести к сделкам ровно один раз.
+/// The order commission that must be attributed to trades exactly once.
 /// </summary>
 /// <remarks>
-/// T-Invest сообщает комиссию на весь ордер в <c>PostOrderResponse</c>, а
-/// сделки приходят отдельными сообщениями. Этот класс гарантирует, что
-/// комиссия будет учтена только в одной порции сделок, даже если ответ на
-/// <c>PostOrder</c> и поток сделок обрабатываются параллельно.
+/// T-Invest reports the commission for the whole order in <c>PostOrderResponse</c>, while
+/// trades arrive as separate messages. This class ensures that
+/// the commission is accounted for in only one batch of trades, even if the response to
+/// <c>PostOrder</c> and the trade stream are processed concurrently.
 /// </remarks>
 public sealed class OrderCommission
 {
@@ -23,12 +23,12 @@ public sealed class OrderCommission
         Amount = amount;
     }
 
-    /// <summary>Размер комиссии в валюте счёта.</summary>
+    /// <summary>Commission amount in the account currency.</summary>
     public decimal Amount { get; }
 
     /// <summary>
-    /// Возвращает комиссию при первом вызове и <see langword="false"/> при
-    /// повторных. Нулевая комиссия не выдаётся никогда.
+    /// Returns the commission on the first call and <see langword="false"/> on
+    /// subsequent calls. A zero commission is never returned.
     /// </summary>
     public bool TryTake(out decimal commission)
     {

@@ -7,12 +7,12 @@ using Market.Core.Tests.Stubs;
 namespace Market.Core.Tests.Algos.PairTradingV2;
 
 /// <summary>
-/// Тесты стратегии <see cref="KalmanFilterBasicStrategy"/> на синтетических данных.
+/// Tests for <see cref="KalmanFilterBasicStrategy"/> on synthetic data.
 ///
-/// Стратегия обновляет фильтр только по событию Y (модель
-/// <c>PriceY = Beta * PriceX + Alpha</c>), поэтому X-книга сама по себе
-/// не должна приводить к сигналу. Пороги входа/выхода в тестах подбираются
-/// под сценарий, чтобы проверить логику входов, выходов и защит.
+/// The strategy updates the filter only on a Y event (model
+/// <c>PriceY = Beta * PriceX + Alpha</c>), so an X book alone
+/// must not produce a signal. Entry/exit thresholds in the tests are chosen
+/// for the scenario to verify entry, exit and protection logic.
 /// </summary>
 [TestFixture]
 public class KalmanFilterBasicStrategyTests
@@ -30,7 +30,7 @@ public class KalmanFilterBasicStrategyTests
         var strategy = CreateStrategy();
         var signals = new List<PairTradingSignal>();
 
-        // Act: кормим только X
+        // Act: feed only X
         for (var i = 0; i < 50; i++)
         {
             var book = CreateBook(StartTime.AddSeconds(i), AssetX, 100 + i, 100 + i);
@@ -60,7 +60,7 @@ public class KalmanFilterBasicStrategyTests
         var foreignBook = CreateBook(timestamp, 999, 100.0, 100.0);
         var yBook = CreateBook(timestamp, AssetY, 150.0, 150.0);
 
-        // Act & Assert: невалидные/чужие стаканы не должны создавать сигнал
+        // Act & Assert: invalid/foreign order books must not create a signal
         Assert.Multiple(() =>
         {
             Assert.That(strategy.ProcessBook(emptyBook), Is.Null);
@@ -68,7 +68,7 @@ public class KalmanFilterBasicStrategyTests
             Assert.That(strategy.ProcessBook(foreignBook), Is.Null);
         });
 
-        // После невалидного X валидный Y всё ещё не образует пару
+        // After an invalid X, a valid Y still does not form a pair
         Assert.That(strategy.ProcessBook(yBook), Is.Null);
         Assert.That(strategy.HasOpenPosition, Is.False);
     }
@@ -138,13 +138,13 @@ public class KalmanFilterBasicStrategyTests
         // Assert
         Assert.That(traces, Is.Not.Empty);
         Assert.That(traces.All(t => t.Tick >= warmupTicks), Is.True,
-            $"Обнаружен сигнал до окончания warm-up: tick={traces[0].Tick}");
+            $"Signal detected before warm-up finished: tick={traces[0].Tick}");
     }
 
     [Test]
     public void DuplicateYBook_IsIgnoredAndDoesNotClosePositionImmediately()
     {
-        // Arrange: постоянная серия, затем выброс в Y
+        // Arrange: a constant series, then a spike in Y
         var strategy = CreateStrategy(entryThreshold: 1.0, exitThreshold: 0.3, warmupTicks: 0);
         var time = StartTime;
 
@@ -162,8 +162,8 @@ public class KalmanFilterBasicStrategyTests
         Assert.That(strategy.ProcessBook(bookX), Is.Null);
         var entry = strategy.ProcessBook(bookY);
 
-        // Assert: вход произошёл, а повторная Y-книга с тем же timestamp
-        // не обновляет фильтр и не закрывает позицию тем же событием.
+        // Assert: entry occurred, and a repeated Y book with the same timestamp
+        // does not update the filter and does not close the position with the same event.
         Assert.That(entry, Is.Not.Null);
         Assert.That(strategy.HasOpenPosition, Is.True);
         Assert.That(strategy.ProcessBook(bookY), Is.Null);
@@ -231,10 +231,10 @@ public class KalmanFilterBasicStrategyTests
         var entry = strategy.ProcessBook(CreateBook(time, AssetY, 156.0, 156.0));
         Assert.That(entry, Is.Not.Null);
 
-        // Фактически исполнилось меньше, чем было в сигнале
+        // Fewer lots were actually executed than the signal requested
         strategy.ReconcilePosition(xQtyLots: 3, yQtyLots: -2);
 
-        // Act: ждём срабатывания time stop
+        // Act: wait for the time stop to trigger
         PairTradingSignal? exit = null;
         for (var i = 1; i <= (int)maxHoldingSeconds; i++)
         {
@@ -317,7 +317,7 @@ public class KalmanFilterBasicStrategyTests
         Assert.Multiple(() =>
         {
             Assert.That(nanSignal, Is.Null);
-            Assert.That(spikeSignal, Is.Not.Null, "NaN-цена не должна ломать состояние фильтра");
+            Assert.That(spikeSignal, Is.Not.Null, "A NaN price must not break the filter state");
         });
     }
 
@@ -336,7 +336,7 @@ public class KalmanFilterBasicStrategyTests
         // Act
         var traces = Run(strategy, ToPrices(data));
 
-        // Assert: порог 10 сигма недостижим на коинтегрированной паре
+        // Assert: the 10-sigma threshold is unreachable on a cointegrated pair
         Assert.Multiple(() =>
         {
             Assert.That(traces, Is.Empty);
@@ -364,7 +364,7 @@ public class KalmanFilterBasicStrategyTests
         var traces = Run(strategy, ToPrices(data));
 
         // Assert
-        Assert.That(traces, Is.Not.Empty, "На коинтегрированной паре с низким порогом ожидались сделки");
+        Assert.That(traces, Is.Not.Empty, "Trades were expected on a cointegrated pair with a low threshold");
         var (openX, openY) = AssertSignalInvariants(traces, entryThreshold, exitThreshold, maxLots);
         Assert.That(strategy.HasOpenPosition, Is.EqualTo(openX != 0 || openY != 0));
     }
@@ -372,7 +372,7 @@ public class KalmanFilterBasicStrategyTests
     [Test]
     public void OpenPosition_IsNotDoubledWhileExitThresholdIsNotReached()
     {
-        // Arrange: exit = 1e-9 делает выход практически недостижимым
+        // Arrange: exit = 1e-9 makes the exit practically unreachable
         const double entryThreshold = 0.8;
         const double exitThreshold = 1e-9;
         const int maxLots = 5;
@@ -388,8 +388,8 @@ public class KalmanFilterBasicStrategyTests
         // Act
         var traces = Run(strategy, ToPrices(data));
 
-        // Assert: пока позиция открыта, повторных входов быть не может
-        Assert.That(traces, Has.Count.EqualTo(1), "Ожидался ровно один вход без усреднения позиции");
+        // Assert: while a position is open, repeated entries are impossible
+        Assert.That(traces, Has.Count.EqualTo(1), "Exactly one entry without position averaging was expected");
         var entry = traces[0].Signal;
         Assert.Multiple(() =>
         {
@@ -403,8 +403,8 @@ public class KalmanFilterBasicStrategyTests
     [Test]
     public void OutlierSpike_OpensAndThenClosesPositionWithOppositeLots()
     {
-        // Arrange: детерминированная синтетическая серия без шума,
-        // чтобы вход и выход происходили строго на выбросе.
+        // Arrange: a deterministic synthetic series without noise,
+        // so that entry and exit happen strictly on the spike.
         const int spikeStep = 200;
         const double entryThreshold = 1.0;
         const double exitThreshold = 0.3;
@@ -421,7 +421,7 @@ public class KalmanFilterBasicStrategyTests
         var traces = Run(strategy, prices);
 
         // Assert
-        Assert.That(traces, Has.Count.EqualTo(2), "Ожидались ровно вход по выбросу и последующий выход");
+        Assert.That(traces, Has.Count.EqualTo(2), "Exactly one spike entry and the subsequent exit were expected");
         var entry = traces[0].Signal;
         var exit = traces[1].Signal;
 
@@ -429,8 +429,8 @@ public class KalmanFilterBasicStrategyTests
         {
             Assert.That(traces[0].Tick, Is.EqualTo(spikeStep));
             Assert.That(entry.Params[SignalParamKeys.ZScore], Is.GreaterThan(entryThreshold));
-            Assert.That(entry.XQtyLots, Is.GreaterThan(0), "Y дорог — ожидался Long X");
-            Assert.That(entry.YQtyLots, Is.LessThan(0), "Y дорог — ожидался Short Y");
+            Assert.That(entry.XQtyLots, Is.GreaterThan(0), "Y is expensive — Long X was expected");
+            Assert.That(entry.YQtyLots, Is.LessThan(0), "Y is expensive — Short Y was expected");
 
             Assert.That(Math.Abs(exit.Params[SignalParamKeys.ZScore]), Is.LessThan(exitThreshold));
             Assert.That(exit.XQtyLots, Is.EqualTo(-entry.XQtyLots));
@@ -464,9 +464,9 @@ public class KalmanFilterBasicStrategyTests
         // Assert
         Assert.That(traces, Is.Not.Empty);
         Assert.That(traces.Any(t => t.Tick < shiftStep), Is.True,
-            "До смены режима не было ни одной сделки");
+            "There were no trades before the regime change");
         Assert.That(traces.Any(t => t.Tick >= shiftStep), Is.True,
-            "После смены режима стратегия перестала торговать");
+            "The strategy stopped trading after the regime change");
 
         _ = AssertSignalInvariants(traces, entryThreshold, exitThreshold, maxLots);
     }
@@ -491,7 +491,7 @@ public class KalmanFilterBasicStrategyTests
         // Act
         var traces = Run(strategy, ToPrices(data));
 
-        // Assert: дрейф beta не должен ломать численную устойчивость и размеры лотов
+        // Assert: beta drift must not break numerical stability or lot sizes
         Assert.That(traces, Is.Not.Empty);
         _ = AssertSignalInvariants(traces, entryThreshold, exitThreshold, maxLots);
     }
@@ -516,10 +516,10 @@ public class KalmanFilterBasicStrategyTests
         // Act
         var traces = Run(strategy, ToPrices(data));
 
-        // Assert: даже при разрушении коинтеграции сигналы остаются корректными
+        // Assert: even when cointegration breaks down, signals remain valid
         Assert.That(traces, Is.Not.Empty);
         Assert.That(traces.Any(t => t.Tick >= divergeStep), Is.True,
-            "После разрушения коинтеграции стратегия перестала генерировать сигналы");
+            "The strategy stopped generating signals after cointegration broke down");
         _ = AssertSignalInvariants(traces, entryThreshold, exitThreshold, maxLots);
     }
 
@@ -536,14 +536,14 @@ public class KalmanFilterBasicStrategyTests
             prices.Add((100.0, 200.0));
         }
 
-        // Резкий сдвиг X: в масштабе фильтра это 300 против Y = 200
+        // A sharp X shift: in the filter's scale this is 300 versus Y = 200
         prices.Add((150.0, 200.0));
 
         // Act
         var traces = Run(strategy, prices);
 
         // Assert
-        Assert.That(traces, Is.Not.Empty, "Сдвиг X должен был дать вход");
+        Assert.That(traces, Is.Not.Empty, "The X shift should have produced an entry");
         var signal = traces[0].Signal;
         Assert.Multiple(() =>
         {
@@ -637,8 +637,8 @@ public class KalmanFilterBasicStrategyTests
             var bookX = CreateBook(timestamp, AssetX, priceX, priceX);
             var bookY = CreateBook(timestamp, AssetY, priceY, priceY);
 
-            // Стратегия обрабатывает оба стакана независимо, поэтому одна пара
-            // может дать два обновления фильтра и два сигнала.
+            // The strategy processes both books independently, so one pair
+            // can produce two filter updates and two signals.
             var signalX = strategy.ProcessBook(bookX);
             if (signalX is not null)
             {
@@ -661,8 +661,8 @@ public class KalmanFilterBasicStrategyTests
         => OrderBookStub.Create(timestamp, assetId, bid, ask);
 
     /// <summary>
-    /// Проверяет инварианты последовательности сигналов и возвращает накопленную
-    /// открытую позицию. Направление входа зафиксировано текущей реализацией:
+    /// Verifies the invariants of the signal sequence and returns the accumulated
+    /// open position. The entry direction is fixed by the current implementation:
     /// ZScore &gt; 0 =&gt; Long X / Short Y, ZScore &lt; 0 =&gt; Short X / Long Y.
     /// </summary>
     private static (int OpenX, int OpenY) AssertSignalInvariants(
@@ -692,11 +692,11 @@ public class KalmanFilterBasicStrategyTests
 
             if (openX == 0 && openY == 0)
             {
-                // Вход: сигнал должен быть за порогом, а направление — по знаку Z
+                // Entry: the signal must be beyond the threshold, and the direction follows the sign of Z
                 Assert.Multiple(() =>
                 {
                     Assert.That(Math.Abs(zScore), Is.GreaterThan(entryThreshold),
-                        $"Tick {trace.Tick}: вход при ZScore={zScore}");
+                        $"Tick {trace.Tick}: entry at ZScore={zScore}");
                     Assert.That(signal.XQtyLots, Is.Not.Zero);
                     Assert.That(signal.YQtyLots, Is.Not.Zero);
                     Assert.That(Math.Sign(signal.XQtyLots), Is.EqualTo(Math.Sign(zScore)),
@@ -707,11 +707,11 @@ public class KalmanFilterBasicStrategyTests
             }
             else
             {
-                // Выход: только при возврате Z в коридор и ровно противоположным объёмом
+                // Exit: only when Z returns to the corridor and with exactly the opposite volume
                 Assert.Multiple(() =>
                 {
                     Assert.That(Math.Abs(zScore), Is.LessThan(exitThreshold),
-                        $"Tick {trace.Tick}: выход при ZScore={zScore}, openX={openX}, openY={openY}");
+                        $"Tick {trace.Tick}: exit at ZScore={zScore}, openX={openX}, openY={openY}");
                     Assert.That(signal.XQtyLots, Is.EqualTo(-openX));
                     Assert.That(signal.YQtyLots, Is.EqualTo(-openY));
                 });

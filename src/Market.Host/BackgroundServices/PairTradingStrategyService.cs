@@ -124,8 +124,8 @@ public class PairTradingStrategyService : BackgroundService, IAsyncDisposable
         var wrapper = new PairTradingStrategyWrapper(algo, reader, _signalWriter, _loggerFactory);
         var task = wrapper.ExecuteAsync(cts.Token);
 
-        // Стратегия должна быть доступна потоку исполнения до того, как
-        // придут первые сделки по её сигналам.
+        // The strategy must be available to the execution stream before
+        // the first trades for its signals arrive.
         _strategyRegistry.Register(algo);
 
         var info = new TaskInfo

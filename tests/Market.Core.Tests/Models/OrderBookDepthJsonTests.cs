@@ -16,7 +16,7 @@ public class OrderBookDepthJsonTests
             asks: [new OrderBookLevel(100.5, 1.5)]);
 
         // Act
-        // Публикатор Redis отправляет книгу именно так — через её runtime-тип.
+        // The Redis publisher sends the book exactly like this — via its runtime type.
         var json = JsonSerializer.Serialize(book, book.GetType());
         var restored = JsonSerializer.Deserialize<OrderBookDepth>(json);
 

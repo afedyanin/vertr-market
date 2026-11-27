@@ -46,8 +46,8 @@ public static class Program
         builder.Services.AddSingleton(sp => Channel.CreateUnbounded<MyTrade>(
             new UnboundedChannelOptions()
             {
-                // Пишут две задачи OrderExecutionEngineService: обработка сделок
-                // и обработка результатов отправки ордеров.
+                // Written by two OrderExecutionEngineService tasks: trade processing
+                // and order submission result processing.
                 SingleWriter = false,
                 SingleReader = true, // RedisMyTradesPublisherService
             }));

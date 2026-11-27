@@ -5,7 +5,7 @@ using Market.Core.Repositories;
 namespace Market.Infrastructure;
 
 /// <summary>
-/// Потокобезопасный реестр запущенных стратегий.
+/// Thread-safe registry of running strategies.
 /// </summary>
 public sealed class StrategyRegistry : IStrategyRegistry
 {

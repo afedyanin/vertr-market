@@ -48,7 +48,7 @@ public sealed class OrderTradesStreamService : StreamServiceBase
 
         await foreach (var response in stream.ResponseStream.ReadAllAsync(stoppingToken))
         {
-            // Если пришло любое сообщение из сети, сбрасываем экспоненциальный таймер в основном цикле
+            // If any message arrives from the network, reset the exponential timer in the main loop
             if (isFirstMessage)
             {
                 onDataReceived();

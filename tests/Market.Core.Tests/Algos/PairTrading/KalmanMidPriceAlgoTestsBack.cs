@@ -57,7 +57,7 @@ public class KalmanMidPriceAlgoTestsBack
         }
         catch (OperationCanceledException)
         {
-            Console.WriteLine("Чтение было отменено.");
+            Console.WriteLine("The read was cancelled.");
         }
     }
 

@@ -5,7 +5,7 @@ using Market.Core.Models;
 namespace Market.BacktestEngine;
 
 /// <summary>
-/// Сохранение результата бэктеста в JSON.
+/// Saves the backtest result to JSON.
 /// </summary>
 public static class PortfolioJsonWriter
 {
@@ -17,7 +17,7 @@ public static class PortfolioJsonWriter
     };
 
     /// <summary>
-    /// Записывает портфель в файл, создавая недостающие каталоги.
+    /// Writes the portfolio to a file, creating any missing directories.
     /// </summary>
     public static async Task WriteAsync(
         string filePath,

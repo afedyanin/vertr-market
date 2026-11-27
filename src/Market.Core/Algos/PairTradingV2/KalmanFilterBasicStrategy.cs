@@ -4,11 +4,11 @@ using Market.Core.Models;
 namespace Market.Core.Algos.PairTradingV2;
 
 /// <summary>
-/// Базовая стратегия парного трейдинга на фильтре Калмана.
+/// Basic Kalman filter pair trading strategy.
 ///
-/// Модель: <c>PriceY = Beta * PriceX + Alpha</c>. Фильтр обновляется только
-/// по событию Y (зависимая нога), X используется как последняя известная цена.
-/// Это исключает двойное обновление фильтра на одну и ту же пару стаканов.
+/// Model: <c>PriceY = Beta * PriceX + Alpha</c>. The filter is updated only
+/// on the Y event (the dependent leg); X is used as the last known price.
+/// This prevents the filter from being updated twice for the same pair of books.
 /// </summary>
 public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcilable
 {
@@ -94,9 +94,9 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
     }
 
     /// <summary>
-    /// Сверяет внутреннюю позицию с фактической позицией портфеля.
-    /// Вызывайте после исполнения/отклонения заявок, чтобы выход считался
-    /// от реального объёма, а не от намерения стратегии.
+    /// Reconciles the internal position with the actual portfolio position.
+    /// Call it after orders are filled/rejected so that the exit is sized
+    /// from the real volume rather than from the strategy's intent.
     /// </summary>
     public void ReconcilePosition(int xQtyLots, int yQtyLots)
     {
@@ -112,21 +112,21 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
         }
     }
 
-    // X только запоминается в базовом классе. Фильтр обновляется по Y,
-    // поэтому одна пара стаканов не обрабатывается дважды.
+    // X is only remembered in the base class. The filter is updated on Y,
+    // so a single pair of books is not processed twice.
     protected override PairTradingSignal? ProcessTickX() => null;
 
     protected override PairTradingSignal? ProcessTickY() => ProcessTick();
 
     private PairTradingSignal? ProcessTick()
     {
-        // Пока не получили данные по обоим инструментам — расчет невозможен
+        // No calculation is possible until data for both instruments has been received.
         if (_lastDepthX is null || _lastDepthY is null)
         {
             return null;
         }
 
-        // Защита от повторной обработки одного и того же события Y
+        // Guard against re-processing the same Y event.
         if (_lastDepthY.Timestamp <= _lastProcessedTimestamp)
         {
             return null;
@@ -135,8 +135,8 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
         var rawPriceX = _lastDepthX.MidPrice;
         var rawPriceY = _lastDepthY.MidPrice;
 
-        // OrderBookDepth.IsValid проверяет только наличие сторон, но не
-        // конечность и положительность цен.
+        // OrderBookDepth.IsValid only checks that the sides are present, but not
+        // that the prices are finite and positive.
         if (rawPriceX is not > 0 || !double.IsFinite(rawPriceX.Value))
         {
             return null;
@@ -157,13 +157,13 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
 
         _lastProcessedTimestamp = _lastDepthY.Timestamp;
 
-        // Модель: PriceY = Beta * PriceX + Alpha
+        // Model: PriceY = Beta * PriceX + Alpha
         var stepResult = _kalmanFilter.Update(priceY, priceX);
         _processedTicks++;
 
         if (!IsFinite(stepResult))
         {
-            // Численная неустойчивость: сбрасываем фильтр и пропускаем тик.
+            // Numerical instability: reset the filter and skip the tick.
             _kalmanFilter.Reset();
             return null;
         }
@@ -228,7 +228,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
 
         if (HasOpenPosition)
         {
-            // Не закрываем позицию тем же событием, которым она была открыта.
+            // Do not close a position with the same event that opened it.
             var isNewEvent = _entryTimestamp is null || timestamp > _entryTimestamp.Value;
             var normalExit = absZScore < _exitThreshold;
             var timeStop = _maxHoldingSeconds > 0.0
@@ -238,7 +238,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
 
             if (isNewEvent && (normalExit || timeStop || zStop))
             {
-                // Спред вернулся в норму / сработал стоп — фиксируем позицию
+                // Spread returned to normal / stop triggered — close the position
                 return (-_openXQtyLots, -_openYQtyLots);
             }
 
@@ -261,7 +261,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
             return (0, 0);
         }
 
-        // Ожидаемая прибыль от возврата спреда должна покрывать комиссии.
+        // The expected profit from the spread reverting must cover the commissions.
         var expectedProfit = Math.Abs(stepResult.Spread) * yQty * _lotSizeY;
         var fees = _feeRateX * xQty * _lotSizeX * feePriceX
             + _feeRateY * yQty * _lotSizeY * feePriceY;
@@ -273,11 +273,11 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
 
         if (zScore > _entryThreshold)
         {
-            // Y дорог относительно X: Long X, Short Y
+            // Y is expensive relative to X: Long X, Short Y
             return (xQty, -yQty);
         }
 
-        // Y дёшев относительно X: Short X, Long Y
+        // Y is cheap relative to X: Short X, Long Y
         return (-xQty, yQty);
     }
 

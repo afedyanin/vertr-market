@@ -24,7 +24,7 @@ public record class AlgoMetadata
         public const string EntryIntensityPerMinute = nameof(EntryIntensityPerMinute);
         public const string ExitIntensityPerMinute = nameof(ExitIntensityPerMinute);
         public const string RandomSeed = nameof(RandomSeed);
-        public const string PriceRatio = nameof(PriceRatio); // PriceX = PriceRatio * PriceX (нормализация X до фильтра)
+        public const string PriceRatio = nameof(PriceRatio); // PriceX = PriceRatio * PriceX (normalizes X before the filter)
     }
 
     public Guid StrategyId { get; init; }

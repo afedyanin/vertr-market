@@ -19,7 +19,7 @@ public class OrderIdFactoryTests
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.That(first, Is.EqualTo(second), "Одинаковый сигнал должен давать один idempotency key");
+            Assert.That(first, Is.EqualTo(second), "The same signal must produce the same idempotency key");
             Assert.That(first.Length, Is.LessThanOrEqualTo(OrderIdFactory.MaxLength));
             Assert.That(Guid.TryParse(first, out _), Is.True);
         });

@@ -6,12 +6,12 @@ using Market.Core.Tests.Stubs;
 namespace Market.Core.Tests.Algos.PairTradingV2;
 
 /// <summary>
-/// Тесты случайной парной стратегии <see cref="RandomPairTradingStrategy"/>.
+/// Tests for the random pair trading strategy <see cref="RandomPairTradingStrategy"/>.
 ///
-/// Интенсивность задаётся в событиях в минуту. При больших значениях
-/// вероятность срабатывания на секундном интервале близка к единице, поэтому
-/// в тестах можно детерминированно проверить входы/выходы, а seed делает
-/// выбор направления воспроизводимым.
+/// The intensity is specified in events per minute. For large values
+/// the probability of firing on a one-second interval is close to one, so
+/// the tests can deterministically verify entries/exits, and the seed makes
+/// the direction choice reproducible.
 /// </summary>
 [TestFixture]
 public class RandomPairTradingStrategyTests
@@ -209,7 +209,7 @@ public class RandomPairTradingStrategyTests
         var entry = strategy.ProcessBook(CreateBook(time, AssetY, 150.0));
         Assert.That(entry, Is.Not.Null);
 
-        // Фактически исполнилось меньше, чем было в сигнале.
+        // Fewer lots were actually executed than the signal requested.
         strategy.ReconcilePosition(xQtyLots: 3, yQtyLots: -2);
 
         PairTradingSignal? exit = null;
@@ -245,7 +245,7 @@ public class RandomPairTradingStrategyTests
         var entry = strategy.ProcessBook(CreateBook(time, AssetY, 150.0));
         Assert.That(entry, Is.Not.Null);
 
-        // Та же книга Y не должна ни повторно входить, ни закрывать позицию.
+        // The same Y book must neither enter again nor close the position.
         Assert.That(strategy.ProcessBook(CreateBook(time, AssetY, 150.0)), Is.Null);
         Assert.That(strategy.HasOpenPosition, Is.True);
     }

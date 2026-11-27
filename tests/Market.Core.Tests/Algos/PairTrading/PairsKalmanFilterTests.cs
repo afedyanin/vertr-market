@@ -16,7 +16,7 @@ public class PairsKalmanFilterTests
             (105.5, 51.0), (101.8, 50.9), (101.5, 50.7)
         };
 
-        const int burnIn = 2; // В реальной торговле ставьте 30-50 баров
+        const int burnIn = 2; // In real trading use 30-50 bars
 
         for (int i = 0; i < marketTicks.Count; i++)
         {
@@ -185,7 +185,7 @@ public class PairsKalmanFilterTests
         Assert.Multiple(() =>
         {
             Assert.That(lateBeta, Is.GreaterThan(earlyBeta + 0.7),
-                $"Ожидался рост Beta, получено: early={earlyBeta}, late={lateBeta}");
+                $"Expected Beta to grow, got: early={earlyBeta}, late={lateBeta}");
             Assert.That(lateBeta, Is.InRange(endBeta - 0.2, endBeta + 0.1));
         });
     }
@@ -225,7 +225,7 @@ public class PairsKalmanFilterTests
         Assert.Multiple(() =>
         {
             Assert.That(spikeResult.ZScore, Is.GreaterThan(4.0),
-                $"ZScore на выбросе слишком мал: {spikeResult.ZScore}");
+                $"ZScore at the spike is too small: {spikeResult.ZScore}");
             Assert.That(nextTickResult.ZScore, Is.InRange(-2.5, 2.5));
         });
     }
@@ -249,10 +249,10 @@ public class PairsKalmanFilterTests
         }
 
         // Assert
-        // 4 sigma — общепринятый порог экстремального отклонения;
-        // при текущем генераторе расхождение даёт около 4.83.
+        // 4 sigma is the generally accepted threshold for an extreme deviation;
+        // with the current generator the divergence yields about 4.83.
         Assert.That(finalResult.ZScore, Is.GreaterThan(4.0),
-            $"Ожидался экстремальный Z-score при расхождении, получено: {finalResult.ZScore}");
+            $"Expected an extreme Z-score on divergence, got: {finalResult.ZScore}");
     }
 
     [Test]

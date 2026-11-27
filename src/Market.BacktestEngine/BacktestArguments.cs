@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Market.BacktestEngine;
 
 /// <summary>
-/// Проверенные аргументы запуска бэктеста.
+/// Validated arguments for a backtest run.
 /// </summary>
 public sealed record BacktestArguments(
     string DataFilePath,
@@ -15,28 +15,28 @@ public sealed record BacktestArguments(
     double CommissionPercent);
 
 /// <summary>
-/// Разбор аргументов командной строки бэктестера.
+/// Parses the backtester's command-line arguments.
 /// </summary>
 public static class BacktestArgumentsParser
 {
     public const string DefaultOutputFilePath = "portfolio.json";
 
     public const string Usage = """
-        Market.BacktestEngine — офлайн-бэктест торговой стратегии.
+        Market.BacktestEngine — offline backtest of a trading strategy.
 
-        Обязательные параметры:
-          --data <path>               Файл исторических стаканов (books_*.bin.gz).
-          --metadata <path>           JSON-файл с AlgoMetadata стратегии.
+        Required parameters:
+          --data <path>               Historical order book file (books_*.bin.gz).
+          --metadata <path>           JSON file with the strategy's AlgoMetadata.
 
-        Необязательные параметры:
-          --output <path>             Куда сохранить Portfolio в JSON (по умолчанию portfolio.json).
-          --from <date-time>          Начало интервала (включительно), ISO 8601; UTC, если зона не указана.
-          --to <date-time>            Конец интервала (включительно), ISO 8601; UTC, если зона не указана.
-          --slippage-percent <value>  Проскальзывание в процентах, по умолчанию 0.
-          --commission-percent <value> Комиссия в процентах от объёма, по умолчанию 0.
-          -h, --help                  Показать эту справку.
+        Optional parameters:
+          --output <path>             Where to save the Portfolio as JSON (portfolio.json by default).
+          --from <date-time>          Start of the interval (inclusive), ISO 8601; UTC if no zone is specified.
+          --to <date-time>            End of the interval (inclusive), ISO 8601; UTC if no zone is specified.
+          --slippage-percent <value>  Slippage in percent, 0 by default.
+          --commission-percent <value> Commission as a percentage of volume, 0 by default.
+          -h, --help                  Show this help.
 
-        Пример:
+        Example:
           dotnet run --project src/Market.BacktestEngine -- \
             --data tests/Market.Core.Tests/Data/books_2026-10-05.bin.gz \
             --metadata metadata.json \
@@ -115,24 +115,24 @@ public static class BacktestArgumentsParser
 
                 default:
                     throw new BacktestConfigurationException(
-                        $"Неизвестный аргумент '{option}'. Используйте --help для списка параметров.");
+                        $"Unknown argument '{option}'. Use --help to see the list of parameters.");
             }
         }
 
         if (dataFilePath is null)
         {
-            throw new BacktestConfigurationException("Не задан обязательный параметр '--data'.");
+            throw new BacktestConfigurationException("Required parameter '--data' is not specified.");
         }
 
         if (metadataFilePath is null)
         {
-            throw new BacktestConfigurationException("Не задан обязательный параметр '--metadata'.");
+            throw new BacktestConfigurationException("Required parameter '--metadata' is not specified.");
         }
 
         if (fromUtc is not null && toUtc is not null && fromUtc > toUtc)
         {
             throw new BacktestConfigurationException(
-                $"'--from' ({fromUtc:O}) не может быть позже '--to' ({toUtc:O}).");
+                $"'--from' ({fromUtc:O}) must not be later than '--to' ({toUtc:O}).");
         }
 
         return new BacktestArguments(
@@ -151,14 +151,14 @@ public static class BacktestArgumentsParser
 
         if (index + 1 >= args.Count)
         {
-            throw new BacktestConfigurationException($"Не задано значение для '{option}'.");
+            throw new BacktestConfigurationException($"Value for '{option}' is not specified.");
         }
 
         var value = args[++index];
 
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new BacktestConfigurationException($"Пустое значение для '{option}'.");
+            throw new BacktestConfigurationException($"Value for '{option}' is empty.");
         }
 
         return value;
@@ -173,7 +173,7 @@ public static class BacktestArgumentsParser
                 out var parsed))
         {
             throw new BacktestConfigurationException(
-                $"Некорректная дата для '{option}': '{value}'. Используйте ISO 8601, например 2026-10-05T10:00:00Z.");
+                $"Invalid date for '{option}': '{value}'. Use ISO 8601, for example 2026-10-05T10:00:00Z.");
         }
 
         return parsed.UtcDateTime;
@@ -187,7 +187,7 @@ public static class BacktestArgumentsParser
             || parsed >= 100.0)
         {
             throw new BacktestConfigurationException(
-                $"Некорректное значение для '{option}': '{value}'. Ожидается число в интервале [0, 100).");
+                $"Invalid value for '{option}': '{value}'. Expected a number in the interval [0, 100).");
         }
 
         return parsed;
@@ -197,7 +197,7 @@ public static class BacktestArgumentsParser
     {
         if (value is not null)
         {
-            throw new BacktestConfigurationException($"Параметр '{option}' указан несколько раз.");
+            throw new BacktestConfigurationException($"Parameter '{option}' is specified more than once.");
         }
     }
 }

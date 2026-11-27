@@ -4,36 +4,36 @@ using Market.Core.Models;
 namespace Market.Core.Algos.PairTradingV2;
 
 /// <summary>
-/// Случайная парная стратегия: с заданной интенсивностью открывает рыночные
-/// пары (Long X / Short Y или Short X / Long Y) и случайным образом их
-/// закрывает.
+/// Random pair strategy: at a given intensity it opens market
+/// pairs (Long X / Short Y or Short X / Long Y) and closes them
+/// at random.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Событием считается новая книга по <see cref="PairTradingAlgoBase.AssetY"/>:
-/// X-книга только запоминается, поэтому одна пара стаканов не обрабатывается
-/// дважды. Это тот же принцип, что и в
+/// An event is a new book on <see cref="PairTradingAlgoBase.AssetY"/>:
+/// the X book is only remembered, so a single pair of books is not processed
+/// twice. This is the same principle as in
 /// <see cref="KalmanFilterBasicStrategy"/>.
 /// </para>
 /// <para>
-/// Интенсивность задаётся в событиях в минуту и не зависит от частоты потока:
-/// вероятность срабатывания на интервале <c>dt</c> считается как
-/// <c>1 - exp(-intensity * dt / 60)</c> (пуассоновский поток). Поэтому
-/// стратегия ведёт себя одинаково на данных с разной частотой обновлений.
+/// The intensity is specified in events per minute and does not depend on the stream rate:
+/// the probability of firing over an interval <c>dt</c> is computed as
+/// <c>1 - exp(-intensity * dt / 60)</c> (Poisson process). Therefore
+/// the strategy behaves the same way on data with different update frequencies.
 /// </para>
 /// <para>
-/// Параметры <c>AlgoParams</c>:
+/// <c>AlgoParams</c> parameters:
 /// <list type="bullet">
-/// <item><c>EntryIntensityPerMinute</c> — среднее число открытий пары в минуту
-/// (по умолчанию <c>1</c>; <c>0</c> отключает входы).</item>
-/// <item><c>ExitIntensityPerMinute</c> — среднее число случайных закрытий в
-/// минуту (по умолчанию <c>1</c>; <c>0</c> отключает случайные выходы).</item>
-/// <item><c>MaxHoldingSeconds</c> — принудительное закрытие по времени
-/// (<c>0</c> — выключено).</item>
+/// <item><c>EntryIntensityPerMinute</c> — average number of pair entries per minute
+/// (default <c>1</c>; <c>0</c> disables entries).</item>
+/// <item><c>ExitIntensityPerMinute</c> — average number of random exits per
+/// minute (default <c>1</c>; <c>0</c> disables random exits).</item>
+/// <item><c>MaxHoldingSeconds</c> — forced close by time
+/// (<c>0</c> — disabled).</item>
 /// <item><c>InitialBeta</c>, <c>LotSizeX</c>, <c>LotSizeY</c>, <c>MaxLots</c> —
-/// соотношение и ограничение размеров ног.</item>
-/// <item><c>RandomSeed</c> — seed генератора случайных чисел для
-/// воспроизводимых прогонов. Если не задан, выводится из
+/// leg size ratio and limit.</item>
+/// <item><c>RandomSeed</c> — random number generator seed for
+/// reproducible runs. If not specified, it is derived from
 /// <c>StrategyId</c>.</item>
 /// </list>
 /// </para>
@@ -101,7 +101,7 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
     }
 
     /// <summary>
-    /// Сверяет внутреннюю позицию с фактической позицией портфеля.
+    /// Reconciles the internal position with the actual portfolio position.
     /// </summary>
     public void ReconcilePosition(int xQtyLots, int yQtyLots)
     {
@@ -117,8 +117,8 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
         }
     }
 
-    // Сигналы генерируются только по событию Y, чтобы одна пара стаканов
-    // не давала два независимых решения.
+    // Signals are generated only on the Y event so that a single pair of books
+    // does not produce two independent decisions.
     protected override PairTradingSignal? ProcessTickX() => null;
 
     protected override PairTradingSignal? ProcessTickY() => ProcessTick();
@@ -132,7 +132,7 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
 
         var timestamp = _lastDepthY.Timestamp;
 
-        // Защита от повторной обработки одной и той же книги Y.
+        // Guard against re-processing the same Y book.
         if (timestamp <= _lastProcessedTimestamp)
         {
             return null;
@@ -191,8 +191,8 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
             return null;
         }
 
-        // Закрываем ровно то, что реально открыто: после частичных исполнений
-        // объёмы могут отличаться от изначального намерения.
+        // Close exactly what is actually open: after partial fills
+        // the volumes may differ from the original intent.
         var xQty = -_openXQtyLots;
         var yQty = -_openYQtyLots;
 

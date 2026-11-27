@@ -13,11 +13,11 @@ public class KalmanMidPriceAlgoTests
     [Test]
     public void KalmanPairsAlgoSample()
     {
-        // Симулируем цены: в середине массив содержит аномальное расширение спреда
+        // Simulate prices: in the middle the array contains an abnormal spread widening
         double[] assetX = { 100, 101, 100, 102, 101, 102, 103, 104, 103, 102 };
-        double[] assetY = { 150, 152, 149, 153, 162, 164, 155, 156, 154, 153 }; // На шагах 5 и 6 искусственный выброс вверх
+        double[] assetY = { 150, 152, 149, 153, 162, 164, 155, 156, 154, 153 }; // At steps 5 and 6 there is an artificial upward spike
 
-        // Инициализируем робота
+        // Initialize the robot
         var algo = CreateAlgo();
 
         const string rowTemplate = "{0,-6} {1, 12} {2,12} {3,12} {4,12} {5,12} {6, 12} {7, 12}";
@@ -88,7 +88,7 @@ public class KalmanMidPriceAlgoTests
         }
         catch (OperationCanceledException)
         {
-            Console.WriteLine("Чтение было отменено.");
+            Console.WriteLine("The read was cancelled.");
         }
     }
 
@@ -141,7 +141,7 @@ public class KalmanMidPriceAlgoTests
         }
         catch (OperationCanceledException)
         {
-            Console.WriteLine("Чтение было отменено.");
+            Console.WriteLine("The read was cancelled.");
         }
     }
 

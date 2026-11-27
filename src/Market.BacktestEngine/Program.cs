@@ -29,7 +29,7 @@ internal static class Program
             if (!File.Exists(arguments.DataFilePath))
             {
                 throw new BacktestConfigurationException(
-                    $"Файл исторических данных не найден: {arguments.DataFilePath}");
+                    $"Historical data file not found: {arguments.DataFilePath}");
             }
 
             var metadata = AlgoMetadataLoader.Load(arguments.AlgoMetadataFilePath);
@@ -42,7 +42,7 @@ internal static class Program
             };
 
             await Console.Out.WriteLineAsync(
-                $"Бэктест: algo={metadata.AlgoType}, assetX={metadata.AssetX}, assetY={metadata.AssetY}, " +
+                $"Backtest: algo={metadata.AlgoType}, assetX={metadata.AssetX}, assetY={metadata.AssetY}, " +
                 $"data={arguments.DataFilePath}").ConfigureAwait(false);
 
             var result = await BacktestRunner.RunAsync(
@@ -63,28 +63,28 @@ internal static class Program
             var outputPath = Path.GetFullPath(arguments.OutputFilePath);
 
             await Console.Out.WriteLineAsync(
-                $"Готово: books={result.ProcessedBooks}, signals={result.SignalCount}, " +
+                $"Done: books={result.ProcessedBooks}, signals={result.SignalCount}, " +
                 $"trades={result.TradeCount}, liquidationTrades={result.LiquidationTradeCount}, " +
                 $"cash={cash:0.####}, commission={result.Portfolio.Commission:0.####}").ConfigureAwait(false);
-            await Console.Out.WriteLineAsync($"Портфель сохранён: {outputPath}").ConfigureAwait(false);
+            await Console.Out.WriteLineAsync($"Portfolio saved: {outputPath}").ConfigureAwait(false);
 
             return 0;
         }
         catch (OperationCanceledException)
         {
-            await Console.Error.WriteLineAsync("Бэктест отменён.").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync("Backtest canceled.").ConfigureAwait(false);
             return 130;
         }
         catch (BacktestConfigurationException ex)
         {
-            await Console.Error.WriteLineAsync($"Ошибка конфигурации: {ex.Message}").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync($"Configuration error: {ex.Message}").ConfigureAwait(false);
             await Console.Error.WriteLineAsync().ConfigureAwait(false);
             await Console.Error.WriteLineAsync(BacktestArgumentsParser.Usage).ConfigureAwait(false);
             return 2;
         }
         catch (Exception ex)
         {
-            await Console.Error.WriteLineAsync($"Бэктест завершился ошибкой: {ex.Message}").ConfigureAwait(false);
+            await Console.Error.WriteLineAsync($"Backtest failed: {ex.Message}").ConfigureAwait(false);
             return 1;
         }
     }

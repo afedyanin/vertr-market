@@ -6,13 +6,13 @@ using Market.Infrastructure;
 namespace Market.Core.Tests.Algos.PairTradingV2;
 
 /// <summary>
-/// Бэктесты <see cref="KalmanFilterBasicStrategy"/> на записанных стаканах.
+/// Backtests of <see cref="KalmanFilterBasicStrategy"/> on recorded order books.
 ///
-/// Сигнал исполняется через <see cref="BacktestOrderExecution"/>, а
-/// фактическая позиция после каждой сделки передаётся обратно в стратегию
-/// через <see cref="KalmanFilterBasicStrategy.ReconcilePosition"/>. В конце
-/// прогона открытые позиции закрываются по последнему известному стакану с
-/// теми же проскальзыванием и комиссией.
+/// The signal is executed via <see cref="BacktestOrderExecution"/>, and
+/// the actual position after each trade is passed back to the strategy
+/// via <see cref="KalmanFilterBasicStrategy.ReconcilePosition"/>. At the end
+/// of the run, open positions are closed using the last known order book with
+/// the same slippage and commission.
 /// </summary>
 [TestFixture]
 public class KalmanFilterBasicStrategyTestsBack
@@ -57,7 +57,7 @@ public class KalmanFilterBasicStrategyTestsBack
         if (result.TradeCount > 0)
         {
             Assert.That(result.Commission, Is.GreaterThan(0m),
-                "При заданной комиссии и исполненных сделках комиссия должна быть начислена");
+                "With the specified commission and executed trades, commission must be charged");
         }
     }
 
@@ -78,7 +78,7 @@ public class KalmanFilterBasicStrategyTestsBack
         AssertCompleted(result);
 
         Assert.That(result.Trades.All(t => Math.Abs(t.Qty) <= 1m), Is.True,
-            "При MaxTradeLots=1 каждый трейд должен быть не больше одного лота");
+            "With MaxTradeLots=1 each trade must be no more than one lot");
     }
 
     [TestCase("Data\\books_2026-10-05.bin.gz")]
@@ -103,7 +103,7 @@ public class KalmanFilterBasicStrategyTestsBack
             AssertCompleted(withoutCosts);
             AssertCompleted(withCosts);
             Assert.That(withCosts.Cash, Is.LessThanOrEqualTo(withoutCosts.Cash),
-                "Проскальзывание и комиссия не могут улучшить финансовый результат");
+                "Slippage and commission cannot improve the financial result");
             Assert.That(withCosts.Commission, Is.GreaterThanOrEqualTo(withoutCosts.Commission));
         });
     }
@@ -111,8 +111,8 @@ public class KalmanFilterBasicStrategyTestsBack
     [Test]
     public async Task BackTest_ClosesOpenPositionsAtLastKnownBook()
     {
-        // Arrange: длинная серия плоских цен, затем выброс по Y, после
-        // которого данные заканчиваются. Позиция остаётся открытой.
+        // Arrange: a long series of flat prices, then a spike in Y, after
+        // which the data ends. The position remains open.
         var strategy = CreateStrategy(entryThreshold: 1.0, exitThreshold: 0.3, warmupTicks: 0);
         var start = new DateTime(2026, 10, 6, 10, 0, 0, DateTimeKind.Utc);
         var books = new List<OrderBookDepth>();
@@ -128,8 +128,8 @@ public class KalmanFilterBasicStrategyTestsBack
         books.Add(Book(spikeTime, AssetX, bid: 99, ask: 101));
         books.Add(Book(spikeTime, AssetY, bid: 155, ask: 157));
 
-        // Файл может заканчиваться пустым снимком: ликвидация должна
-        // использовать последний пригодный стакан.
+        // The file may end with an empty snapshot: liquidation must
+        // use the last usable order book.
         var emptyTime = spikeTime.AddMilliseconds(1);
         books.Add(new OrderBookDepth(emptyTime, AssetX, [], []));
         books.Add(new OrderBookDepth(emptyTime, AssetY, [], []));
@@ -149,7 +149,7 @@ public class KalmanFilterBasicStrategyTestsBack
             .Skip(result.Trades.Count - result.LiquidationTradeCount)
             .ToArray();
 
-        // Assert: вход состоялся, а накопленные позиции закрыты последним стаканом.
+        // Assert: entry occurred, and the accumulated positions were closed by the last order book.
         Assert.Multiple(() =>
         {
             Assert.That(result.SignalCount, Is.GreaterThanOrEqualTo(1));
@@ -158,14 +158,14 @@ public class KalmanFilterBasicStrategyTestsBack
             Assert.That(result.OpenQuantityX, Is.Zero);
             Assert.That(result.OpenQuantityY, Is.Zero);
             Assert.That(strategy.HasOpenPosition, Is.False,
-                "После ликвидации стратегия не должна считать позицию открытой");
+                "After liquidation the strategy must not consider the position open");
 
-            // Long X закрывается продажей по bid 99 с проскальзыванием 1%.
+            // Long X is closed by selling at bid 99 with 1% slippage.
             Assert.That(
                 liquidationTrades.Single(t => t.AssetId == AssetX).Price,
                 Is.EqualTo(99m * 0.99m));
 
-            // Short Y закрывается покупкой по ask 157 с проскальзыванием 1%.
+            // Short Y is closed by buying at ask 157 with 1% slippage.
             Assert.That(
                 liquidationTrades.Single(t => t.AssetId == AssetY).Price,
                 Is.EqualTo(157m * 1.01m));
@@ -187,8 +187,8 @@ public class KalmanFilterBasicStrategyTestsBack
         var portfolio = new Portfolio { StrategyId = strategy.StrategyId };
         var trades = new List<MyTrade>();
 
-        // Для ликвидации в конце берём последний пригодный стакан: файл может
-        // заканчиваться пустым или односторонним снимком.
+        // For liquidation at the end, take the last usable order book: the file may
+        // end with an empty or one-sided snapshot.
         OrderBookDepth? lastValidBookX = null;
         OrderBookDepth? lastValidBookY = null;
         var signalCount = 0;
@@ -216,10 +216,10 @@ public class KalmanFilterBasicStrategyTestsBack
             ReconcilePosition(strategy, portfolio);
         }
 
-        // Закрываем всё, что осталось открытым, по последнему известному
-        // стакану. Для ликвидации используем те же издержки, но без
-        // ограничений частичного исполнения: цель — гарантированно выйти
-        // из позиции, а не смоделировать ещё одну порцию ликвидности.
+        // Close everything still open using the last known
+        // order book. For liquidation use the same costs but without
+        // partial execution limits: the goal is to guarantee exiting
+        // the position, not to model another portion of liquidity.
         var liquidationExecution = new BacktestOrderExecution(new BacktestExecutionOptions
         {
             SlippagePercent = options.SlippagePercent,
@@ -276,8 +276,8 @@ public class KalmanFilterBasicStrategyTestsBack
         var liquidation = new PairTradingSignal
         {
             StrategyId = strategy.StrategyId,
-            // Для закрытия нужен полный объём: расширяем последний стакан,
-            // чтобы не получить частичное исполнение из-за его исходной глубины.
+            // Closing requires the full volume: extend the last order book
+            // so that partial execution due to its original depth does not occur.
             BookX = MarketBookForLiquidation(lastBookX, xQtyLots),
             BookY = MarketBookForLiquidation(lastBookY, yQtyLots),
             XQtyLots = xQtyLots,
@@ -329,13 +329,13 @@ public class KalmanFilterBasicStrategyTestsBack
     {
         Assert.Multiple(() =>
         {
-            Assert.That(result.OpenQuantityX, Is.Zero, "Открытая позиция X должна быть закрыта в конце бэктеста");
-            Assert.That(result.OpenQuantityY, Is.Zero, "Открытая позиция Y должна быть закрыта в конце бэктеста");
+            Assert.That(result.OpenQuantityX, Is.Zero, "The open X position must be closed at the end of the backtest");
+            Assert.That(result.OpenQuantityY, Is.Zero, "The open Y position must be closed at the end of the backtest");
             Assert.That(result.Commission, Is.GreaterThanOrEqualTo(0m));
             Assert.That(result.Trades.All(t => t.Price > 0m), Is.True,
-                "Все сделки должны иметь положительную цену");
+                "All trades must have a positive price");
             Assert.That(result.Trades.All(t => t.Commission >= 0m), Is.True,
-                "Комиссия по сделке не может быть отрицательной");
+                "The trade commission cannot be negative");
         });
     }
 

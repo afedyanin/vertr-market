@@ -1,16 +1,16 @@
 namespace Market.FileWriter;
 
 /// <summary>
-/// Настройки записи потока стаканов в файлы.
+/// Settings for writing the order book stream to files.
 /// </summary>
 public class FileWriterSettings
 {
     public const string SectionName = nameof(FileWriterSettings);
 
     /// <summary>
-    /// Каталог для файлов <c>books_YYYY-MM-DD.bin.gz</c>. Относительный путь
-    /// считается от рабочего каталога приложения. В Docker сюда монтируется
-    /// каталог хоста.
+    /// Directory for <c>books_YYYY-MM-DD.bin.gz</c> files. A relative path
+    /// is resolved from the application's working directory. In Docker the
+    /// host directory is mounted here.
     /// </summary>
     public string OutputDirectory { get; set; } = "books";
 }

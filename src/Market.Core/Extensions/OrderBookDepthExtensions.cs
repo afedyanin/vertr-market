@@ -5,19 +5,19 @@ namespace Market.Core.Extensions;
 public static class OrderBookDepthExtensions
 {
     /// <summary>
-    /// Расчет VWAP для проедания стакана на заданный объем
+    /// Calculates the VWAP for consuming the order book up to the specified volume.
     /// </summary>
     public static double GetVwap(this OrderBookDepth book, double requiredVolume, bool isBuy)
     {
-        var levels = isBuy ? book.Asks : book.Bids; // Если покупаем, бьем в лимиты продавцов (Asks), если продаем — в Bids
+        var levels = isBuy ? book.Asks : book.Bids; // If buying, we hit the sellers' limits (Asks); if selling, the Bids
 
-        // Пустой стакан или некорректный объем — VWAP не определен (NaN фильтруется вызывающим кодом)
+        // Empty order book or invalid volume: VWAP is undefined (NaN is filtered out by the caller)
         if (levels.Length == 0 || requiredVolume < 0)
         {
             return double.NaN;
         }
 
-        // Нулевой объем — берем лучшую цену
+        // Zero volume: take the best price
         if (requiredVolume <= 0)
         {
             return levels[0].Price;
@@ -39,10 +39,10 @@ public static class OrderBookDepthExtensions
             accumulatedVolume += volumeToTake;
         }
 
-        // Если в стакане не хватило ликвидности для нашего объема, возвращаем худшую цену или выкидываем ошибку
+        // If the order book lacks liquidity for our volume, return the worst price or throw an error
         if (accumulatedVolume < requiredVolume)
         {
-            return levels[^1].Price; // Худшая доступная цена (рыночное проскальзывание)
+            return levels[^1].Price; // Worst available price (market slippage)
         }
 
         return accumulatedCash / requiredVolume;

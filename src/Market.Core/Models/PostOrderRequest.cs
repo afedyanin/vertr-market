@@ -9,6 +9,6 @@ public record class PostOrderRequest
 
     public long QtyLots { get; set; }
 
-    // TODO: Цена за лот? Требуется пересчет
+    // TODO: Price per lot? Requires recalculation
     public decimal Price { get; set; }
 }

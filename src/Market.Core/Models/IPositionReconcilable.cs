@@ -1,19 +1,19 @@
 namespace Market.Core.Models;
 
 /// <summary>
-/// Алгоритм, который умеет принимать фактическую позицию из исполнения.
+/// An algorithm that can accept the actual position from execution.
 /// </summary>
 /// <remarks>
-/// Вызывается после применения каждой исполненной сделки к портфелю.
-/// Объёмы передаются в лотах и являются абсолютной текущей позицией,
-/// а не дельтой.
+/// Called after each executed trade has been applied to the portfolio.
+/// Quantities are passed in lots and represent the absolute current position,
+/// not a delta.
 /// </remarks>
 public interface IPositionReconcilable : IPairTradingAlgo
 {
     /// <summary>
-    /// Сверяет внутреннее состояние позиции с фактической позицией портфеля.
+    /// Reconciles the internal position state with the actual portfolio position.
     /// </summary>
-    /// <param name="xQtyLots">Текущая позиция по <see cref="IPairTradingAlgo.AssetX"/> в лотах.</param>
-    /// <param name="yQtyLots">Текущая позиция по <see cref="IPairTradingAlgo.AssetY"/> в лотах.</param>
+    /// <param name="xQtyLots">Current position in <see cref="IPairTradingAlgo.AssetX"/>, in lots.</param>
+    /// <param name="yQtyLots">Current position in <see cref="IPairTradingAlgo.AssetY"/>, in lots.</param>
     void ReconcilePosition(int xQtyLots, int yQtyLots);
 }

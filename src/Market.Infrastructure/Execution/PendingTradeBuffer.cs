@@ -4,22 +4,22 @@ using Market.Core.Models;
 namespace Market.Infrastructure.Execution;
 
 /// <summary>
-/// Буфер сделок, которые пришли раньше, чем стал известен маппинг
-/// <c>OrderId -> StrategyId</c>.
+/// Buffer for trades that arrived before the
+/// <c>OrderId -> StrategyId</c> mapping became known.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Каждая сделка извлекается ровно один раз. Сценарий гонки:
+/// Each trade is drained exactly once. The race scenario:
 /// </para>
 /// <list type="number">
-/// <item>поток сделок не нашёл маппинг и добавляет сделку в буфер;</item>
-/// <item>поток исполнения публикует маппинг и снимает запись из буфера;</item>
-/// <item>поток сделок перепроверяет маппинг: если он уже появился, сливает
-/// собственный <see cref="PendingTradeEntry"/>.</item>
+/// <item>the trade stream finds no mapping and adds the trade to the buffer;</item>
+/// <item>the execution flow publishes the mapping and removes the entry from the buffer;</item>
+/// <item>the trade stream re-checks the mapping: if it has appeared, it drains
+/// its own <see cref="PendingTradeEntry"/>.</item>
 /// </list>
 /// <para>
-/// Поэтому <see cref="Add"/> возвращает handle, а <see cref="Drain"/> умеет
-/// сливать его независимо от того, осталась ли запись в словаре.
+/// Therefore <see cref="Add"/> returns a handle, and <see cref="Drain"/> can
+/// drain it regardless of whether the entry is still in the dictionary.
 /// </para>
 /// </remarks>
 public sealed class PendingTradeBuffer
@@ -40,10 +40,10 @@ public sealed class PendingTradeBuffer
         _entries = new ConcurrentDictionary<string, PendingTradeEntry>(StringComparer.Ordinal);
     }
 
-    /// <summary>Количество ордеров, ожидающих маппинга.</summary>
+    /// <summary>Number of orders awaiting a mapping.</summary>
     public int Count => _entries.Count;
 
-    /// <summary>Добавляет сделки и возвращает handle для последующего дренажа.</summary>
+    /// <summary>Adds trades and returns a handle for subsequent draining.</summary>
     public PendingTradeEntry Add(string orderId, IEnumerable<MyTrade> trades)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(orderId);
@@ -59,7 +59,7 @@ public sealed class PendingTradeBuffer
     }
 
     /// <summary>
-    /// Удаляет запись (если она ещё в словаре) и возвращает накопленные сделки.
+    /// Removes the entry (if it is still in the dictionary) and returns the accumulated trades.
     /// </summary>
     public IReadOnlyList<MyTrade> TryDrain(string orderId, Guid strategyId)
     {
@@ -72,7 +72,7 @@ public sealed class PendingTradeBuffer
     }
 
     /// <summary>
-    /// Сливает конкретный handle, даже если запись уже удалена из словаря.
+    /// Drains a specific handle even if the entry has already been removed from the dictionary.
     /// </summary>
     public IReadOnlyList<MyTrade> Drain(PendingTradeEntry entry, Guid strategyId)
     {
@@ -81,9 +81,9 @@ public sealed class PendingTradeBuffer
     }
 
     /// <summary>
-    /// Удаляет записи старше TTL и возвращает количество выброшенных сделок.
-    /// Нужна для сделок по ордерам, которые сервису неизвестны (ручные ордера,
-    /// другие системы на том же счёте).
+    /// Removes entries older than the TTL and returns the number of dropped trades.
+    /// Needed for trades on orders unknown to the service (manual orders,
+    /// other systems on the same account).
     /// </summary>
     public int PurgeExpired()
     {

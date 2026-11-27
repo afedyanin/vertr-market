@@ -1,12 +1,12 @@
 ﻿namespace Market.Core.Algos.Common;
 
 /// <summary>
-/// Облегченный фильтр Калмана для отслеживания динамической беты (отношения Y к X)
+/// Lightweight Kalman filter for tracking dynamic beta (the ratio of Y to X)
 /// </summary>
 public class KalmanFilterEstimator
 {
-    private readonly double _q; // Волатильность процесса (насколько быстро бета может меняться)
-    private readonly double _r; // Волатильность измерения (рыночный шум в спреде)
+    private readonly double _q; // Process volatility (how fast beta can change)
+    private readonly double _r; // Measurement volatility (market noise in the spread)
 
     public double Beta { get; private set; }
     public double P { get; private set; }
@@ -23,9 +23,9 @@ public class KalmanFilterEstimator
         double q = 0.0001,
         double r = 1.0)
     {
-        // Настройки чувствительности (гиперпараметры)
-        _q = q; // Маленький Q означает, что истинное соотношение активов меняется медленно
-        _r = r; // R определяет уровень случайного шума в ценах
+        // Sensitivity settings (hyperparameters)
+        _q = q; // A small Q means the true asset ratio changes slowly
+        _r = r; // R sets the level of random noise in prices
 
         Beta = initialBeta;
         P = initialErrorCovariance;
@@ -33,31 +33,31 @@ public class KalmanFilterEstimator
 
     public void Update(double priceX, double priceY)
     {
-        // Защита от «отравления» фильтра: NaN/Infinity в ценах делают Beta и Sigma необратимо невалидными.
+        // Guard against "poisoning" the filter: NaN/Infinity in prices make Beta and Sigma irreversibly invalid.
         if (!double.IsFinite(priceX) || !double.IsFinite(priceY))
         {
             return;
         }
 
-        // Ковариация ошибки оценки
+        // Error covariance of the estimate
         P += _q;
 
-        // Измерение (Measurement)
+        // Measurement
         H = priceX;
 
-        // Ковариация инновации (S = H*P*H^T + R)
+        // Innovation covariance (S = H*P*H^T + R)
         S = H * P * H + _r;
 
-        // Коэффициент усиления Калмана (Kalman Gain)
+        // Kalman Gain
         K = (P * H) / S;
 
-        // Расчет ошибки прогноза (расхождение между реальным Y и прогнозным)
+        // Compute the prediction error (the gap between the actual Y and the predicted one)
         Spread = priceY - Beta * priceX;
 
-        // Обновляем бету на основе ошибки с весом коэффициента Калмана
+        // Update beta based on the error weighted by the Kalman gain
         Beta += K * Spread;
 
-        // Обновляем ковариацию ошибки для следующего шага
+        // Update the error covariance for the next step
         P = (1.0 - K * H) * P;
 
         Sigma = Math.Sqrt(S);

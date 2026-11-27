@@ -5,19 +5,19 @@ using System.Text;
 namespace Market.Infrastructure.Execution;
 
 /// <summary>
-/// Детерминированные client order id (idempotency keys) для T-Invest.
+/// Deterministic client order IDs (idempotency keys) for T-Invest.
 /// </summary>
 /// <remarks>
-/// Повторная отправка того же сигнала (рестарт, повторная доставка из канала)
-/// даёт тот же <c>OrderId</c>, поэтому биржа не создаст дубликат позиции.
+/// Re-sending the same signal (restart, redelivery from the channel)
+/// produces the same <c>OrderId</c>, so the exchange will not create a duplicate position.
 /// </remarks>
 public static class OrderIdFactory
 {
-    /// <summary>Ограничение T-Invest на длину <c>OrderId</c>.</summary>
+    /// <summary>T-Invest limit on <c>OrderId</c> length.</summary>
     public const int MaxLength = 36;
 
     /// <summary>
-    /// Создаёт idempotency key для ноги парного ордера.
+    /// Creates an idempotency key for a pair order leg.
     /// </summary>
     public static string Create(Guid strategyId, DateTime timestamp, ushort assetId, int qtyLots)
     {
@@ -29,7 +29,7 @@ public static class OrderIdFactory
     }
 
     /// <summary>
-    /// Создаёт idempotency key для компенсирующего (закрывающего) ордера.
+    /// Creates an idempotency key for a compensating (closing) order.
     /// </summary>
     public static string CreateCompensation(string originalOrderId)
     {
@@ -42,7 +42,7 @@ public static class OrderIdFactory
         Span<byte> hash = stackalloc byte[32];
         SHA256.HashData(Encoding.UTF8.GetBytes(payload), hash);
 
-        // 16 байт хеша в виде GUID — ровно 36 символов, как требует API.
+        // 16 bytes of the hash as a GUID — exactly 36 characters, as the API requires.
         return new Guid(hash[..16]).ToString("D");
     }
 }

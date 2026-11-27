@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging;
 namespace Market.Infrastructure;
 
 /// <summary>
-/// Передаёт фактическую позицию портфеля в стратегию.
+/// Passes the portfolio's actual position to the strategy.
 /// </summary>
 /// <remarks>
-/// Поток исполнения применяет сделки к <see cref="Portfolio"/>, после чего
-/// вызывает <see cref="TryReconcile"/>. Стратегия получает абсолютные объёмы
-/// в лотах и больше не считает позицию по своим намерениям.
+/// The execution stream applies trades to <see cref="Portfolio"/>, then
+/// calls <see cref="TryReconcile"/>. The strategy receives absolute volumes
+/// in lots and no longer calculates the position from its own intentions.
 /// </remarks>
 public sealed class PositionReconciler
 {
@@ -24,11 +24,11 @@ public sealed class PositionReconciler
     }
 
     /// <summary>
-    /// Сверяет позицию портфеля со стратегией.
+    /// Reconciles the portfolio position with the strategy.
     /// </summary>
     /// <returns>
-    /// <see langword="true"/>, если стратегия найдена и умеет принимать
-    /// фактическую позицию; иначе <see langword="false"/>.
+    /// <see langword="true"/> if the strategy is found and can accept
+    /// the actual position; otherwise <see langword="false"/>.
     /// </returns>
     public bool TryReconcile(Portfolio portfolio)
     {
@@ -63,7 +63,7 @@ public sealed class PositionReconciler
         return true;
     }
 
-    // Объём в портфеле накапливается из целых лотов, но хранится как decimal.
-    // Округление защищает от накопленной дробной части.
+    // The portfolio volume accumulates from whole lots but is stored as decimal.
+    // Rounding protects against accumulated fractional parts.
     private static int ToLots(decimal quantity) => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
 }

@@ -3,7 +3,7 @@ using Market.Core.Models;
 namespace Market.BacktestEngine;
 
 /// <summary>
-/// Результат прогона: портфель и базовая статистика.
+/// Result of a run: the portfolio and basic statistics.
 /// </summary>
 public sealed record BacktestRunResult(
     Portfolio Portfolio,

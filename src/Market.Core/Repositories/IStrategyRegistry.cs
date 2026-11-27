@@ -3,20 +3,20 @@ using Market.Core.Models;
 namespace Market.Core.Repositories;
 
 /// <summary>
-/// Реестр запущенных экземпляров стратегий.
+/// Registry of running strategy instances.
 /// </summary>
 /// <remarks>
-/// Нужен, чтобы поток исполнения (портфель) мог найти алгоритм по
-/// <c>StrategyId</c> и передать ему фактическую позицию.
+/// It is needed so that the execution stream (portfolio) can find an algorithm by
+/// <c>StrategyId</c> and pass the actual position to it.
 /// </remarks>
 public interface IStrategyRegistry
 {
-    /// <summary>Регистрирует экземпляр стратегии; повторная регистрация заменяет его.</summary>
+    /// <summary>Registers a strategy instance; re-registration replaces it.</summary>
     void Register(IPairTradingAlgo algo);
 
-    /// <summary>Удаляет стратегию из реестра.</summary>
+    /// <summary>Removes a strategy from the registry.</summary>
     bool Remove(Guid strategyId);
 
-    /// <summary>Пытается получить запущенный экземпляр стратегии.</summary>
+    /// <summary>Tries to get a running strategy instance.</summary>
     bool TryGet(Guid strategyId, out IPairTradingAlgo algo);
 }

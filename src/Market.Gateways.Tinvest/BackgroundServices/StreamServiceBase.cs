@@ -55,7 +55,7 @@ public abstract class StreamServiceBase : BackgroundService
     private async Task StartConsumingLoop(CancellationToken stoppingToken)
     {
         var baseDelay = TimeSpan.FromSeconds(2);
-        var maxDelay = TimeSpan.FromMinutes(1); // Защита: не ждем дольше одной минуты
+        var maxDelay = TimeSpan.FromMinutes(1); // Guard: do not wait longer than one minute
         var currentDelay = baseDelay;
 
         while (!stoppingToken.IsCancellationRequested)
@@ -69,7 +69,7 @@ public abstract class StreamServiceBase : BackgroundService
                     if (currentDelay != baseDelay)
                     {
                         Logger.LogInformation($"{ServiceName} connection stable. Resetting retry delay to {baseDelay.TotalSeconds}s.");
-                        currentDelay = baseDelay; // Сбрасываем задержку на исходную
+                        currentDelay = baseDelay; // Reset the delay to the initial value
                     }
                 }, stoppingToken);
             }
@@ -95,7 +95,7 @@ public abstract class StreamServiceBase : BackgroundService
 
     private TimeSpan MultiplyDelay(TimeSpan current, TimeSpan baseValue, TimeSpan max)
     {
-        // Экспоненциальное увеличение: 2с -> 4с -> 8с -> 16с -> 32с -> 60с
+        // Exponential growth: 2s -> 4s -> 8s -> 16s -> 32s -> 60s
         var nextDelay = TimeSpan.FromSeconds(current.TotalSeconds * 2);
         return nextDelay > max ? max : nextDelay;
     }
@@ -109,7 +109,7 @@ public abstract class StreamServiceBase : BackgroundService
         }
         catch (OperationCanceledException)
         {
-            // Игнорируем, приложение завершает работу
+            // Ignore it, the application is shutting down
         }
     }
 }

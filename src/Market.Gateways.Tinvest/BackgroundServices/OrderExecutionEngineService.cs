@@ -13,8 +13,8 @@ using Tinkoff.InvestApi.V1;
 namespace Market.Gateways.Tinvest.BackgroundServices;
 
 /// <summary>
-/// Исполняет торговые сигналы: отправляет обе ноги пары, связывает сделки
-/// с <c>StrategyId</c> и публикует результат в Redis.
+/// Executes trading signals: sends both legs of a pair, links trades
+/// to <c>StrategyId</c> and publishes the result to Redis.
 /// </summary>
 public sealed class OrderExecutionEngineService : BackgroundService
 {
@@ -37,8 +37,8 @@ public sealed class OrderExecutionEngineService : BackgroundService
     // OrderId -> OrderRequestId
     private readonly ConcurrentDictionary<string, OrderMapping> _orderId2RequestId = new(StringComparer.Ordinal);
 
-    // Последняя задача обработки сигнала для каждой стратегии.
-    // Гарантирует, что сигналы одной стратегии не выполняются параллельно.
+    // The last signal-processing task for each strategy.
+    // Ensures that signals of the same strategy are not executed in parallel.
     private readonly ConcurrentDictionary<Guid, Task> _strategyTails = new();
 
     private readonly PendingTradeBuffer _pendingTrades = new(PendingTradesTtl);
@@ -85,8 +85,8 @@ public sealed class OrderExecutionEngineService : BackgroundService
         }
         catch (Exception ex)
         {
-            // Молчаливая остановка движка опаснее падения процесса: сигналы
-            // продолжали бы приходить, но никто бы их не исполнял.
+            // A silently stopped engine is more dangerous than a process crash: signals
+            // would keep arriving, but no one would execute them.
             _logger.LogCritical(ex, "Order execution engine failed. Stopping application.");
             _lifetime.StopApplication();
         }
@@ -119,14 +119,14 @@ public sealed class OrderExecutionEngineService : BackgroundService
         }
         finally
         {
-            // Дожидаемся in-flight сигналов при штатной остановке.
+            // Await in-flight signals during a graceful shutdown.
             await Task.WhenAll(_strategyTails.Values);
         }
     }
 
     /// <summary>
-    /// Последовательно обрабатывает сигналы одной стратегии: следующий ждёт
-    /// завершения предыдущего, чтобы не открыть позицию дважды.
+    /// Processes signals of one strategy sequentially: the next one waits
+    /// for the previous one to finish so a position is not opened twice.
     /// </summary>
     private async Task ProcessSignalAfterAsync(
         Task previous,
@@ -139,7 +139,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
         }
         catch
         {
-            // Ошибка предыдущего сигнала уже залогирована внутри цепочки.
+            // The error of the previous signal has already been logged inside the chain.
         }
 
         try
@@ -207,9 +207,9 @@ public sealed class OrderExecutionEngineService : BackgroundService
 
                 var entry = _pendingTrades.Add(orderTrades.OrderId, trades);
 
-                // Поток исполнения мог опубликовать маппинг между первой проверкой
-                // и добавлением в буфер. Сливаем и запись (если она ещё в словаре),
-                // и собственный handle — так сделка не теряется при любом порядке.
+                // The execution stream could have published the mapping between the first check
+                // and adding to the buffer. Drain both the record (if it is still in the dictionary)
+                // and our own handle — so the trade is not lost in any ordering.
                 if (GetStrategyId(orderTrades.OrderId) is { } lateResolved)
                 {
                     PublishTrades(_pendingTrades.TryDrain(orderTrades.OrderId, lateResolved));
@@ -253,8 +253,8 @@ public sealed class OrderExecutionEngineService : BackgroundService
 
         if (failed.Any(f => f.Outcome == LegOutcome.Unknown))
         {
-            // Не знаем, исполнилась ли вторая нога: слепое закрытие может
-            // удвоить позицию. Требуется ручное вмешательство.
+            // We do not know whether the second leg was executed: blindly closing can
+            // double the position. Manual intervention is required.
             _logger.LogCritical(
                 "One leg failed while the other has unknown state; automatic hedging is unsafe. StrategyId={StrategyId}. Manual intervention required.",
                 signal.StrategyId);
@@ -370,7 +370,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
                 DateTimeOffset.UtcNow,
                 ToDecimal(response.ExecutedCommission));
 
-            // Сделки могли прийти раньше ответа на PostOrder.
+            // Trades could arrive before the PostOrder response.
             PublishTrades(_pendingTrades.TryDrain(response.OrderId, strategyId));
 
             return new LegResult(leg, LegOutcome.Succeeded, response, null);
@@ -595,9 +595,9 @@ public sealed class OrderExecutionEngineService : BackgroundService
 
     private void PublishTrades(IReadOnlyList<MyTrade> trades)
     {
-        // Комиссия приходит в ответе PostOrder на весь ордер, а сделки — по
-        // одной. Учитываем её ровно один раз и распределяем по сделкам
-        // пропорционально объёму, чтобы не искажать отдельные трейды.
+        // The commission arrives in the PostOrder response for the whole order, while trades
+        // arrive one by one. Account for it exactly once and allocate it across trades
+        // proportionally to volume so individual trades are not distorted.
         if (trades.Count > 0
             && trades[0] is { OrderId: { } orderId, Commission: 0m }
             && _orderId2RequestId.TryGetValue(orderId, out var mapping)
@@ -710,8 +710,8 @@ public sealed class OrderExecutionEngineService : BackgroundService
     private readonly record struct StrategyMapping(Guid StrategyId, DateTimeOffset CreatedAt);
 
     /// <summary>
-    /// Связь ордера T-Invest с запросом и комиссией, которую нужно один раз
-    /// отнести к сделкам этого ордера.
+    /// Links a T-Invest order to the request and the commission that must be
+    /// attributed to this order's trades exactly once.
     /// </summary>
     private sealed class OrderMapping(string requestId, DateTimeOffset createdAt, decimal commission)
     {

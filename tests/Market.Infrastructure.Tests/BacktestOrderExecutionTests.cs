@@ -20,7 +20,7 @@ public class BacktestOrderExecutionTests
         // Act
         var trades = execution.Execute(signal);
 
-        // Assert: один трейд на каждый уровень стакана.
+        // Assert: one trade per order book level.
         Assert.That(
             trades.Select(t => (t.Qty, t.Price)),
             Is.EqualTo(new[] { (1m, 100m), (2m, 101m) }));
@@ -59,7 +59,7 @@ public class BacktestOrderExecutionTests
         // Act
         var trades = execution.Execute(signal);
 
-        // Assert: покупка дороже на 1%, продажа дешевле на 1%.
+        // Assert: the buy is 1% more expensive, the sell is 1% cheaper.
         Assert.That(
             trades.Select(t => (t.AssetId, t.Qty, t.Price)),
             Is.EqualTo(new[]
@@ -83,7 +83,7 @@ public class BacktestOrderExecutionTests
         // Act
         var trades = execution.Execute(signal);
 
-        // Assert: цена не меняется, комиссия 0.1% от 100 = 0.1.
+        // Assert: the price does not change, commission is 0.1% of 100 = 0.1.
         Assert.Multiple(() =>
         {
             Assert.That(trades[0].Price, Is.EqualTo(100m));
@@ -107,7 +107,7 @@ public class BacktestOrderExecutionTests
         // Act
         var trades = execution.Execute(signal);
 
-        // Assert: проскальзывание меняет цену, комиссия считается от неё.
+        // Assert: slippage changes the price, and commission is calculated from it.
         Assert.Multiple(() =>
         {
             Assert.That(trades[0].Price, Is.EqualTo(101m));
@@ -130,7 +130,7 @@ public class BacktestOrderExecutionTests
         // Act
         var trades = execution.Execute(signal);
 
-        // Assert: исполнено только 2 лота из 5.
+        // Assert: only 2 lots out of 5 were executed.
         Assert.Multiple(() =>
         {
             Assert.That(trades.Sum(t => t.Qty), Is.EqualTo(2m));
@@ -180,7 +180,7 @@ public class BacktestOrderExecutionTests
         // Act
         var trades = execution.Execute(signal);
 
-        // Assert: доступна половина уровня — 5 лотов.
+        // Assert: half of the level is available — 5 lots.
         Assert.That(trades.Sum(t => t.Qty), Is.EqualTo(5m));
     }
 
@@ -219,7 +219,7 @@ public class BacktestOrderExecutionTests
     [Test]
     public void Execute_MissingBookSide_ReturnsNoTradesForThatLeg()
     {
-        // Arrange: для покупки нужны ask, но их нет.
+        // Arrange: a buy needs asks, but there are none.
         var execution = new BacktestOrderExecution();
         var signal = CreateSignal(
             xQtyLots: 1,

@@ -3,12 +3,12 @@ using Market.Core.Models;
 namespace Market.Infrastructure.Execution;
 
 /// <summary>
-/// Распределяет комиссию ордера между его сделками пропорционально объёму.
+/// Allocates an order's commission across its trades proportionally to volume.
 /// </summary>
 /// <remarks>
-/// T-Invest сообщает комиссию на весь ордер, а <see cref="MyTrade"/>
-/// описывает отдельную сделку. Распределение сохраняет общую сумму комиссии:
-/// остаток от деления попадает в последнюю сделку.
+/// T-Invest reports the commission for the whole order, while <see cref="MyTrade"/>
+/// describes an individual trade. The allocation preserves the total commission amount:
+/// the rounding remainder goes to the last trade.
 /// </remarks>
 public static class CommissionAllocator
 {
@@ -44,7 +44,7 @@ public static class CommissionAllocator
 
         if (totalVolume <= 0m)
         {
-            // Объём неизвестен — относим всю комиссию к первой сделке.
+            // Volume is unknown — attribute the entire commission to the first trade.
             for (var i = 0; i < trades.Count; i++)
             {
                 result[i] = trades[i];

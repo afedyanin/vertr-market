@@ -4,7 +4,7 @@ using Market.Infrastructure;
 namespace Market.BacktestEngine;
 
 /// <summary>
-/// Запрос на офлайн-прогон стратегии.
+/// Request for an offline run of a strategy.
 /// </summary>
 public sealed record BacktestRequest(
     IPairTradingAlgo Algo,

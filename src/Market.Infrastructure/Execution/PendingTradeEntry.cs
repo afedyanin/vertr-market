@@ -4,13 +4,13 @@ using Market.Core.Models;
 namespace Market.Infrastructure.Execution;
 
 /// <summary>
-/// Накопленные сделки одного ордера, ожидающие публикации маппинга
-/// <c>OrderId -> StrategyId</c>.
+/// Accumulated trades of a single order awaiting publication of the
+/// <c>OrderId -> StrategyId</c> mapping.
 /// </summary>
 /// <remarks>
-/// Экземпляр не создаётся напрямую: его возвращает <see cref="PendingTradeBuffer.Add"/>,
-/// чтобы вызывающая сторона могла слить собственный handle даже после того,
-/// как запись уже удалена из словаря.
+/// Instances are not created directly: they are returned by <see cref="PendingTradeBuffer.Add"/>
+/// so the caller can drain its own handle even after
+/// the entry has already been removed from the dictionary.
 /// </remarks>
 public sealed class PendingTradeEntry
 {
@@ -21,10 +21,10 @@ public sealed class PendingTradeEntry
         CreatedAt = createdAt;
     }
 
-    /// <summary>Момент создания записи, используется для TTL-очистки.</summary>
+    /// <summary>Creation time of the entry, used for TTL cleanup.</summary>
     public DateTimeOffset CreatedAt { get; }
 
-    /// <summary>Количество ещё не извлечённых сделок.</summary>
+    /// <summary>Number of trades not yet drained.</summary>
     public int Count => _trades.Count;
 
     internal void Add(IEnumerable<MyTrade> trades)

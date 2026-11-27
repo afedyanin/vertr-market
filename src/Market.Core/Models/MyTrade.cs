@@ -12,8 +12,8 @@ public record MyTrade
     public decimal Price { get; init; }
 
     /// <summary>
-    /// Комиссия по сделке в валюте счёта. Величина неотрицательная и
-    /// уменьшает денежный поток портфеля.
+    /// Commission for the trade in the account currency. The value is non-negative and
+    /// reduces the portfolio's cash flow.
     /// </summary>
     public decimal Commission { get; init; }
 }

@@ -4,7 +4,7 @@ using Market.Core.Models;
 namespace Market.Core.Algos.PairTrading;
 
 /// <summary>
-/// Движок парного трейдинга на базе Фильтра Калмана с расчетом Z-Score
+/// Pairs trading engine based on the Kalman Filter with Z-Score calculation
 /// </summary>
 public class KalmanMidPriceAlgo : PairTradingAlgoBase
 {
@@ -59,7 +59,7 @@ public class KalmanMidPriceAlgo : PairTradingAlgoBase
 
     private PairTradingSignal? ProcessTick()
     {
-        // Пока не получили данные по обоим инструментам — расчет невозможен
+        // Cannot calculate until data for both instruments has been received
         if (_lastDepthX is null || _lastDepthY is null)
         {
             return null;
@@ -105,7 +105,7 @@ public class KalmanMidPriceAlgo : PairTradingAlgoBase
 
         if (Math.Abs(zScore) < _exitThreshold && HasOpenPosition)
         {
-            // Спред вернулся в норму, фиксируем прибыль
+            // The spread has returned to normal, take profit
             return (-_openXQtyLots, -_openYQtyLots);
         }
 

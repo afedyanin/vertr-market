@@ -1,15 +1,15 @@
 ﻿namespace Market.Core.Algos.Common;
 
 /*
-СОБЫТИЙНЫЙ ДИНАМИЧЕСКИЙ КАЛМАН (LAV): принимает асинхронные тики любого из инструментов, 
-хранит последнее состояние стакана партнера, вычисляет реальный dt между событиями для масштабирования QBeta 
-и накладывает штраф за "устаревание" данных на RBeta.
+EVENT-DRIVEN DYNAMIC KALMAN (LAV): accepts asynchronous ticks from either instrument,
+stores the latest order book state of the partner leg, computes the real dt between events to scale QBeta,
+and applies a data staleness penalty to RBeta.
 */
 
 public class DynamicKalmanFilterEstimator
 {
-    private readonly double _q; // Волатильность процесса (насколько быстро бета может меняться)
-    private readonly double _r; // Волатильность измерения (рыночный шум в спреде)
+    private readonly double _q; // Process volatility (how fast beta can change)
+    private readonly double _r; // Measurement volatility (market noise in the spread)
 
     public double Beta { get; private set; }
     public double P { get; private set; }
@@ -34,9 +34,9 @@ public class DynamicKalmanFilterEstimator
         double q = 0.00005,
         double r = 0.01)
     {
-        // Настройки чувствительности (гиперпараметры)
-        _q = q; // Маленький Q означает, что истинное соотношение активов меняется медленно
-        _r = r; // R определяет уровень случайного шума в ценах
+        // Sensitivity settings (hyperparameters)
+        _q = q; // A small Q means the true asset ratio changes slowly
+        _r = r; // R sets the level of random noise in prices
 
         Beta = initialBeta;
         P = initialErrorCovariance;
@@ -46,7 +46,7 @@ public class DynamicKalmanFilterEstimator
 
     public void UpdateX(double priceX, DateTime time)
     {
-        // Пропускаем невалидные цены: иначе NaN/Infinity необратимо «отравит» Beta и Sigma.
+        // Skip invalid prices: otherwise NaN/Infinity permanently "poisons" Beta and Sigma.
         if (!double.IsFinite(priceX))
         {
             return;
@@ -77,45 +77,45 @@ public class DynamicKalmanFilterEstimator
             return;
         }
 
-        // Расчет динамического шага времени (dt)
+        // Compute the dynamic time step (dt)
         var dt = _lastEventTime == DateTime.MinValue ? 0 : (timestamp - _lastEventTime).TotalSeconds;
         _lastEventTime = timestamp;
 
-        // Защита от одновременных или сетевых пакетов из одной микросекунды
+        // Guard against simultaneous or network-batched events within the same microsecond
         if (dt < 0.000_001)
         {
             dt = 0.000_001;
         }
 
-        // --- ШАГ ПРЕДСКАЗАНИЯ КАЛМАНА (Predict) с учетом dt ---
-        // Шум процесса Q масштабируется по времени
+        // --- KALMAN PREDICTION STEP (Predict) accounting for dt ---
+        // Process noise Q scales with time
         P += _q * dt;
 
-        // Измерение (Measurement)
+        // Measurement
         H = _priceX!.Value;
 
-        // --- ДИНАМИЧЕСКИЙ ШТРАФ STALE DATA (Корректировка R) ---
-        // Считаем, как давно обновлялся каждый из стаканов относительно текущего события
+        // --- DYNAMIC STALE DATA PENALTY (R adjustment) ---
+        // Compute how long ago each order book was updated relative to the current event
         var timeSinceLastX = (timestamp - _lastUpdateXTime).TotalSeconds;
         var timeSinceLastY = (timestamp - _lastUpdateYTime).TotalSeconds;
         var maxStaleTime = Math.Max(timeSinceLastX, timeSinceLastY);
 
-        // Чем старее данные одного из стаканов, тем сильнее мы раздуваем R для текущего шага
+        // The staler one of the order books is, the more we inflate R for the current step
         var rDynamic = _r + (maxStaleTime * 0.05);
 
-        // Ковариация инновации (S = H*P*H^T + R)
+        // Innovation covariance (S = H*P*H^T + R)
         S = H * P * H + rDynamic;
 
-        // Коэффициент усиления Калмана (Kalman Gain)
+        // Kalman Gain
         K = (P * H) / S;
 
-        // Расчет ошибки прогноза (расхождение между реальным Y и прогнозным)
+        // Compute the prediction error (the gap between the actual Y and the predicted one)
         Spread = _priceY!.Value - Beta * _priceX.Value;
 
-        // Обновляем бету на основе ошибки с весом коэффициента Калмана
+        // Update beta based on the error weighted by the Kalman gain
         Beta += K * Spread;
 
-        // Обновляем ковариацию ошибки для следующего шага
+        // Update the error covariance for the next step
         P = (1.0 - K * H) * P;
 
         Sigma = Math.Sqrt(S);

@@ -15,7 +15,7 @@ public class Portfolio
     public ImmutableArray<MyTrade> Trades => [.. _trades];
 
     /// <summary>
-    /// Суммарная комиссия по всем сделкам портфеля.
+    /// Total commission across all trades in the portfolio.
     /// </summary>
     public decimal Commission { get; private set; } = 0;
 
@@ -32,8 +32,8 @@ public class Portfolio
             AssetId = trade.AssetId,
         });
 
-        // Сначала применяем сделку к позиции: если она невалидна, не
-        // оставляем её в истории и не начисляем комиссию.
+        // First apply the trade to the position: if it is invalid, do not
+        // keep it in the history and do not accrue commission.
         position.Update(trade.Qty, trade.Price, trade.Commission);
 
         _trades.Add(trade);

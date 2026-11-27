@@ -82,7 +82,7 @@ public class DynamicKalmanMidPriceAlgo : PairTradingAlgoBase
 
         if (Math.Abs(zScore) < _exitThreshold && HasOpenPosition)
         {
-            // Спред вернулся в норму, фиксируем прибыль
+            // Spread has returned to normal, take profit
             return (-_openXQtyLots, -_openYQtyLots);
         }
 

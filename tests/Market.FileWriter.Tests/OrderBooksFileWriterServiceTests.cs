@@ -128,7 +128,7 @@ public class OrderBooksFileWriterServiceTests
             await Task.Delay(50);
         }
 
-        throw new TimeoutException($"Файл книг не появился в каталоге '{directory}' за {timeout}.");
+        throw new TimeoutException($"The order book file did not appear in directory '{directory}' within {timeout}.");
     }
 
     private static string CreateTempDirectory()

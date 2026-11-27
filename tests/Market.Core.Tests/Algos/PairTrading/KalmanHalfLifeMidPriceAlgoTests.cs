@@ -11,7 +11,7 @@ public class KalmanHalfLifeMidPriceAlgoTests
     [Test]
     public void KalmanHalfLifePairsAlgoSample()
     {
-        // Имитируем 10 секунд торгов. На 6-й секунде коинтеграция рушится (спред улетает и не возвращается)
+        // Simulate 10 seconds of trading. At second 6 cointegration breaks (the spread flies away and does not return)
         double[] assetX = { 100.0, 100.2, 100.1, 100.3, 100.4, 100.5, 100.6, 100.7, 100.8, 100.9 };
         double[] assetY = { 150.0, 150.1, 150.3, 150.2, 150.8, 153.0, 156.0, 159.0, 162.0, 165.0 };
 
@@ -33,7 +33,7 @@ public class KalmanHalfLifeMidPriceAlgoTests
         var algo = new KalmanHalfLifeMidPriceAlgo(meta);
 
         const string rowTemplate = "{0,-6} {1, 12} {2,12} {3,12} {4,12} {5,6} {6, 6} {7,12} {8, 12}";
-        Console.WriteLine(rowTemplate, "Шаг", "Beta", "Spread", "Z-Score Buy", "Z-Score Sell", "Half-Life(sec)", "Cointegrated", "XQty", "YQty");
+        Console.WriteLine(rowTemplate, "Step", "Beta", "Spread", "Z-Score Buy", "Z-Score Sell", "Half-Life(sec)", "Cointegrated", "XQty", "YQty");
         Console.WriteLine(new string('-', 85));
 
         var time = new DateTime(2026, 10, 06, 10, 10, 10);
@@ -78,7 +78,7 @@ public class KalmanHalfLifeMidPriceAlgoTests
         try
         {
             const string rowTemplate = "{0,-6} {1, 12} {2,12} {3,12} {4,12} {5,6} {6, 6} {7,12} {8, 12}";
-            Console.WriteLine(rowTemplate, "Шаг", "Beta", "Spread", "Z-Score Buy", "Z-Score Sell", "Half-Life(sec)", "Cointegrated", "XQty", "YQty");
+            Console.WriteLine(rowTemplate, "Step", "Beta", "Spread", "Z-Score Buy", "Z-Score Sell", "Half-Life(sec)", "Cointegrated", "XQty", "YQty");
             Console.WriteLine(new string('-', 85));
 
             var meta = new AlgoMetadata
@@ -126,7 +126,7 @@ public class KalmanHalfLifeMidPriceAlgoTests
         }
         catch (OperationCanceledException)
         {
-            Console.WriteLine("Чтение было отменено.");
+            Console.WriteLine("The read was cancelled.");
         }
     }
 }

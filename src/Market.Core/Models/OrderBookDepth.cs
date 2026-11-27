@@ -13,10 +13,10 @@ public class OrderBookDepth
     public ushort AssetId { get; }
 
     [Key(2)]
-    public OrderBookLevel[] Bids { get; } // Покупатели (сортировка от лучшей/высшей к худшей)
+    public OrderBookLevel[] Bids { get; } // Buyers (sorted from best/highest to worst)
 
     [Key(3)]
-    public OrderBookLevel[] Asks { get; } // Продавцы (сортировка от лучшей/низшей к худшей)
+    public OrderBookLevel[] Asks { get; } // Sellers (sorted from best/lowest to worst)
 
     [IgnoreMember]
     public double? BestBid => Bids is { Length: > 0 } ? Bids[0].Price : null;
@@ -30,8 +30,8 @@ public class OrderBookDepth
         : null;
 
     /// <summary>
-    /// Стакан пригоден для расчета, только если в нем есть обе стороны (bid и ask).
-    /// Односторонний/пустой стакан не содержит валидных цен и должен пропускаться.
+    /// The order book is usable for calculations only if both sides (bid and ask) are present.
+    /// A one-sided/empty order book contains no valid prices and must be skipped.
     /// </summary>
     [IgnoreMember]
     public bool IsValid => BestBid is > 0 && BestAsk is > 0;
@@ -58,9 +58,9 @@ public readonly struct OrderBookLevel
     [Key(1)]
     public double Size { get; }
 
-    // Атрибут обязателен: System.Text.Json (транспорт через Redis) не использует
-    // параметризованный конструктор значимого типа автоматически. Без него
-    // десериализация создаёт default(OrderBookLevel) с Price=Size=0.
+    // The attribute is required: System.Text.Json (transport over Redis) does not use
+    // a value type's parameterized constructor automatically. Without it,
+    // deserialization produces default(OrderBookLevel) with Price=Size=0.
     [JsonConstructor]
     public OrderBookLevel(double price, double size)
     {

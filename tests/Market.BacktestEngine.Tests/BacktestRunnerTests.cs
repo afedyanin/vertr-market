@@ -13,8 +13,8 @@ public class BacktestRunnerTests
     [Test]
     public async Task RunAsync_SyntheticPair_ClosesOpenPositionAtEnd()
     {
-        // Arrange: плоский рынок, затем выброс по Y. После выброса данных нет,
-        // поэтому позиция должна быть закрыта последним пригодным стаканом.
+        // Arrange: a flat market, then a spike on Y. There is no data after the spike,
+        // so the position must be closed at the last usable order book.
         var strategy = CreateStrategy();
         var books = new List<OrderBookDepth>();
 
@@ -59,8 +59,8 @@ public class BacktestRunnerTests
                 Is.All.Zero);
         });
 
-        // X закрывался продажей по bid 99 с проскальзыванием 1%,
-        // Y — покупкой по ask 157 с проскальзыванием 1%.
+        // X was closed by selling at bid 99 with 1% slippage,
+        // Y by buying at ask 157 with 1% slippage.
         var liquidation = result.Portfolio.Trades
             .Skip(result.Portfolio.Trades.Length - result.LiquidationTradeCount)
             .ToArray();
@@ -85,7 +85,7 @@ public class BacktestRunnerTests
 
         var algo = new NullAlgo(Guid.NewGuid());
 
-        // Act: границы включительно.
+        // Act: bounds are inclusive.
         var result = await BacktestRunner.RunAsync(
             new BacktestRequest(
                 algo,
@@ -150,7 +150,7 @@ public class BacktestRunnerTests
     [Test]
     public async Task RunAsync_RandomPairStrategy_TradesAndEndsFlat()
     {
-        // Arrange: высокая интенсивность входа/выхода и воспроизводимый seed.
+        // Arrange: high entry/exit intensity and a reproducible seed.
         var strategy = new RandomPairTradingStrategy(new AlgoMetadata
         {
             StrategyId = Guid.NewGuid(),

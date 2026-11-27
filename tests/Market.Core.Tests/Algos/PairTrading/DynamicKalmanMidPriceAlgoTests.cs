@@ -16,7 +16,7 @@ public class DynamicKalmanMidPriceAlgoTests
         try
         {
             const string rowTemplate = "{0,-6} {1, 12} {2,12} {3,12} {4,12} {5,12} {6,12} {7, 12}";
-            Console.WriteLine(rowTemplate, "Шаг", "PriceX", "PriceY", "Beta", "Spread", "Z-Score", "XQty", "YQty");
+            Console.WriteLine(rowTemplate, "Step", "PriceX", "PriceY", "Beta", "Spread", "Z-Score", "XQty", "YQty");
             Console.WriteLine(new string('-', 85));
 
             var meta = new AlgoMetadata
@@ -60,7 +60,7 @@ public class DynamicKalmanMidPriceAlgoTests
         }
         catch (OperationCanceledException)
         {
-            Console.WriteLine("Чтение было отменено.");
+            Console.WriteLine("The read was cancelled.");
         }
     }
 }

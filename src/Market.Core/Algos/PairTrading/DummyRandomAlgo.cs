@@ -66,7 +66,7 @@ public class DummyRandomAlgo : PairTradingAlgoBase
         }
         else if (Math.Abs(zScore) < _exitThreshold && HasOpenPosition)
         {
-            // Спред вернулся в норму, фиксируем прибыль
+            // Spread has returned to normal, take profit
             yQty = -_openYQtyLots;
             xQty = -_openXQtyLots;
         }

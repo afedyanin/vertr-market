@@ -16,11 +16,11 @@ public class OrderBooksFileWriterService : BackgroundService
     private readonly ChannelReader<OrderBookDepth> _reader;
     private readonly ILogger<OrderBooksFileWriterService> _logger;
 
-    // Каталог для файлов книг задаётся конфигурацией
-    // (FileWriterSettings:OutputDirectory), а не прошит в коде.
+    // The order book output directory comes from configuration
+    // (FileWriterSettings:OutputDirectory) and is not hard-coded.
     private readonly string _outputDirectory;
 
-    // Состояние текущего файла
+    // Current file state
     private DateTime _currentFileDate = DateTime.MinValue;
     private FileStream? _fileStream;
     private GZipStream? _gzipStream;
@@ -56,20 +56,20 @@ public class OrderBooksFileWriterService : BackgroundService
 
         try
         {
-            // Используем периодический таймер для контроля таймаутов сброса и роллинга
+            // Use a periodic timer to control flush timeouts and rolling
             using var timer = new PeriodicTimer(BatchTimeout);
 
-            // Запускаем два параллельных ожидания: появление данных или тики таймера
+            // Start two parallel waits: new data or timer ticks
             while (!stoppingToken.IsCancellationRequested)
             {
                 bool hasData = false;
 
-                // Читаем всё, что накопилось в канале прямо сейчас (без блокировок)
+                // Read everything currently accumulated in the channel (non-blocking)
                 while (_reader.TryRead(out var book))
                 {
                     hasData = true;
 
-                    // Проверяем, не наступил ли новый день перед добавлением в батч
+                    // Check whether a new day has started before adding to the batch
                     await EnsureCorrectFileAsync(DateTime.UtcNow).ConfigureAwait(false);
 
                     batch.Add(book);
@@ -81,17 +81,17 @@ public class OrderBooksFileWriterService : BackgroundService
                     }
                 }
 
-                // Если данные были записаны или сработал тайм-аут по времени
+                // If data was written or the time-based timeout has elapsed
                 if (batch.Count > 0 && (DateTime.UtcNow - lastFlush) >= BatchTimeout)
                 {
                     await FlushBatchAsync(batch, stoppingToken).ConfigureAwait(false);
                     lastFlush = DateTime.UtcNow;
                 }
 
-                // Проверяем смену даты по таймеру, даже если канал пуст (чтобы закрыть старый файл)
+                // Check for a date change on the timer even if the channel is empty (to close the old file)
                 await EnsureCorrectFileAsync(DateTime.UtcNow).ConfigureAwait(false);
 
-                // Асинхронно ждем либо появления данных, либо следующего тика таймера
+                // Asynchronously wait for either new data or the next timer tick
                 if (!hasData)
                 {
                     using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
@@ -101,21 +101,21 @@ public class OrderBooksFileWriterService : BackgroundService
 
                     var completed = await Task.WhenAny(dataTask, tickTask).ConfigureAwait(false);
 
-                    // Отменяем проигравшее ожидание, чтобы не оставлять висящие задачи
+                    // Cancel the losing wait so no dangling tasks are left behind
                     await waitCts.CancelAsync().ConfigureAwait(false);
 
                     if (completed == dataTask)
                     {
-                        // Если канал пуст и закрыт (Writer.Complete()), WaitToReadAsync вернет false
+                        // If the channel is empty and closed (Writer.Complete()), WaitToReadAsync returns false
                         if (!await dataTask.ConfigureAwait(false))
                         {
-                            // Канал закрылся, выходим из цикла для финального сброса
+                            // The channel is closed, exit the loop for the final flush
                             break;
                         }
                     }
                     else
                     {
-                        // Тик таймера: цикл выполнит таймаутный флаш и смену файла
+                        // Timer tick: the loop will perform the timeout flush and file rollover
                         await tickTask.ConfigureAwait(false);
                     }
                 }
@@ -131,7 +131,7 @@ public class OrderBooksFileWriterService : BackgroundService
         }
         finally
         {
-            // Финальный сброс остатков и закрытие всех потоков
+            // Final flush of the remaining batch and close all streams
             if (batch.Count > 0)
             {
                 try
@@ -154,24 +154,24 @@ public class OrderBooksFileWriterService : BackgroundService
     {
         var today = now.Date;
 
-        // Если дата сменилась или это самый первый запуск
+        // If the date changed or this is the very first run
         if (_fileStream == null || today != _currentFileDate)
         {
-            // Закрываем предыдущий день, если он был открыт
+            // Close the previous day's file if it was open
             await CloseCurrentFileAsync().ConfigureAwait(false);
 
             _currentFileDate = today;
-            // Формируем имя файла вида: books/books_2026-10-05.bin.gz
+            // Build the file name in the form: books/books_2026-10-05.bin.gz
             string filePath = Path.Combine(_outputDirectory, $"books_{today:yyyy-MM-dd}.bin.gz");
 
             _logger.LogInformation("Open file to write: {FilePath}", filePath);
 
-            // Открываем потоки для нового дня
+            // Open the streams for the new day
             _fileStream = new FileStream(
                 filePath,
-                FileMode.Append, // Используем Append, на случай если сервис перезапускался в течение дня
+                FileMode.Append, // Use Append in case the service was restarted during the day
                 FileAccess.Write,
-                FileShare.Read,  // Разрешаем чтение файла другими процессами во время записи
+                FileShare.Read,  // Allow other processes to read the file while it is being written
                 bufferSize: 65536,
                 useAsync: true);
 
@@ -180,11 +180,11 @@ public class OrderBooksFileWriterService : BackgroundService
     }
 
     /// <summary>
-    /// Асинхронное закрытие и очистка потоков сброса на диск.
+    /// Asynchronously closes and cleans up the streams that flush to disk.
     /// </summary>
     private async Task CloseCurrentFileAsync()
     {
-        // Сначала корректно закрываем GZipStream, чтобы он записал свои завершающие байты (футер архива)
+        // First close GZipStream correctly so that it writes its trailing bytes (archive footer)
         if (_gzipStream != null)
         {
             try
@@ -201,7 +201,7 @@ public class OrderBooksFileWriterService : BackgroundService
             }
         }
 
-        // Затем закрываем базовый файловый поток
+        // Then close the underlying file stream
         if (_fileStream != null)
         {
             try
@@ -234,7 +234,7 @@ public class OrderBooksFileWriterService : BackgroundService
 
     public override void Dispose()
     {
-        // Если потоки еще живы (например, приложение завершилось аварийно) — уничтожаем их синхронно
+        // If the streams are still alive (e.g. the application terminated abnormally) — dispose them synchronously
         _gzipStream?.Dispose();
         _fileStream?.Dispose();
 

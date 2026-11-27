@@ -4,13 +4,13 @@ using Market.Infrastructure;
 namespace Market.BacktestEngine;
 
 /// <summary>
-/// Офлайн-исполнение сигналов стратегии по историческим стаканам.
+/// Offline execution of strategy signals against historical order books.
 /// </summary>
 /// <remarks>
-/// Повторяет подход <c>KalmanFilterBasicStrategyTestsBack</c>:
-/// сигналы исполняются через <see cref="BacktestOrderExecution"/>, фактическая
-/// позиция возвращается в стратегию через <see cref="IPositionReconcilable"/>,
-/// а в конце открытые позиции закрываются по последнему пригодному стакану.
+/// Mirrors the approach used in <c>KalmanFilterBasicStrategyTestsBack</c>:
+/// signals are executed through <see cref="BacktestOrderExecution"/>, the actual
+/// position is returned to the strategy through <see cref="IPositionReconcilable"/>,
+/// and at the end open positions are closed at the last usable order book.
 /// </remarks>
 public static class BacktestRunner
 {
@@ -97,11 +97,11 @@ public static class BacktestRunner
         if (lastBookX is null || lastBookY is null)
         {
             throw new BacktestConfigurationException(
-                "Не удалось закрыть открытые позиции: нет последнего пригодного стакана.");
+                "Failed to close open positions: no last usable order book is available.");
         }
 
-        // Для ликвидации сохраняем издержки и дробление, но снимаем
-        // ограничение доли уровня, чтобы позиция закрылась полностью.
+        // For liquidation we keep the costs and splitting, but remove the
+        // level share limit so that the position is closed completely.
         var liquidationOptions = new BacktestExecutionOptions
         {
             SlippagePercent = options.SlippagePercent,
@@ -130,7 +130,7 @@ public static class BacktestRunner
         if (bid is not > 0 || ask is not > 0)
         {
             throw new BacktestConfigurationException(
-                $"Не удалось закрыть позицию по активу {book.AssetId}: в последнем стакане нет цен.");
+                $"Failed to close the position for asset {book.AssetId}: the last order book has no prices.");
         }
 
         return new OrderBookDepth(

@@ -43,8 +43,8 @@ public class PairTradingStrategyWrapper
                         continue;
                     }
 
-                    // Обрабатываем каждый стакан изолированно: один сбойный тик
-                    // не должен останавливать стратегию целиком.
+                    // Process each order book in isolation: one faulty tick
+                    // must not stop the strategy entirely.
                     try
                     {
                         var signal = _algo.ProcessBook(orderBook);

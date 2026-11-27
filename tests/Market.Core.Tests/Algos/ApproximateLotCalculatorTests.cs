@@ -77,8 +77,8 @@ public class ApproximateLotCalculatorTests
     public void CalculateBestApproximation_IrrationalRatioPi_FindsClassic22To7Approximation()
     {
         // Act
-        // maxLots должен быть не меньше 22, иначе ограничение x <= maxLots
-        // отсекает классическое приближение 22/7.
+        // maxLots must be at least 22, otherwise the constraint x <= maxLots
+        // cuts off the classic approximation 22/7.
         var result = ApproximateLotCalculator.CalculateLots(Math.PI, 1, 1, maxLots: 25);
         Console.WriteLine($"LotsX={result.lotsX} LotsY={result.lotsY}");
 
@@ -93,7 +93,7 @@ public class ApproximateLotCalculatorTests
     [Test]
     public void CalculateBestApproximation_HigherMaxLotsLimit_FindsMoreAccurateApproximation()
     {
-        // Arrange: для числа Пи при лимите 500 метод должен найти знаменитую дробь 355 / 113
+        // Arrange: for Pi with a limit of 500, the method must find the famous fraction 355 / 113
 
         // Act
         var result = ApproximateLotCalculator.CalculateLots(Math.PI, 1, 1, maxLots: 500);

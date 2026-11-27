@@ -8,7 +8,7 @@ public class CommissionAllocatorTests
     [Test]
     public void Distribute_SplitsCommissionProportionallyToVolume()
     {
-        // Arrange: объёмы 100 и 300, комиссия 4.
+        // Arrange: volumes 100 and 300, commission 4.
         var trades = new[]
         {
             Trade(qty: 1m, price: 100m),
@@ -30,7 +30,7 @@ public class CommissionAllocatorTests
     [Test]
     public void Distribute_PutsRoundingRemainderIntoLastTrade()
     {
-        // Arrange: три равные сделки, комиссия 1 не делится на 3 нацело.
+        // Arrange: three equal trades, commission 1 is not evenly divisible by 3.
         var trades = new[]
         {
             Trade(qty: 1m, price: 10m),

@@ -3,28 +3,28 @@
 namespace Market.Infrastructure;
 
 /// <summary>
-/// Эмулятор <c>OrderExecutionEngineService</c> для бэктестов.
+/// Emulates <c>OrderExecutionEngineService</c> for backtests.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Не использует внешнюю инфраструктуру (BackgroundService, T-Invest API,
-/// Channels, Redis). На вход получает <see cref="PairTradingSignal"/>, на
-/// выходе отдаёт набор исполненных <see cref="MyTrade"/>. Модель
-/// детерминированная: один и тот же сигнал и стакан всегда дают одинаковый
-/// результат.
+/// Does not use external infrastructure (BackgroundService, T-Invest API,
+/// Channels, Redis). Takes a <see cref="PairTradingSignal"/> as input and
+/// returns a set of executed <see cref="MyTrade"/> as output. The model is
+/// deterministic: the same signal and order book always produce the same
+/// result.
 /// </para>
 /// <para>
-/// Заявка исполняется как рыночная по уровням стакана: покупка идёт по
-/// <see cref="OrderBookDepth.Asks"/>, продажа — по
-/// <see cref="OrderBookDepth.Bids"/>. Если ликвидности в стакане не хватает,
-/// заявка исполняется частично. Крупная заявка может дробиться на несколько
-/// трейдов (см. <see cref="BacktestExecutionOptions.MaxTradeLots"/>).
+/// The order is executed as a market order across the order book levels: a buy
+/// goes through <see cref="OrderBookDepth.Asks"/>, a sell through
+/// <see cref="OrderBookDepth.Bids"/>. If the order book has insufficient
+/// liquidity, the order is filled partially. A large order can be split into
+/// several trades (see <see cref="BacktestExecutionOptions.MaxTradeLots"/>).
 /// </para>
 /// <para>
-/// Проскальзывание включается в цену сделки, а комиссия — в отдельное поле
-/// <see cref="MyTrade.Commission"/>: так <see cref="Portfolio"/> и
-/// <see cref="Position"/> учитывают её как отдельный денежный расход, не
-/// искажая цену исполнения.
+/// Slippage is included in the trade price, while commission goes into the
+/// separate <see cref="MyTrade.Commission"/> field: this way <see cref="Portfolio"/>
+/// and <see cref="Position"/> account for it as a separate cash expense without
+/// distorting the execution price.
 /// </para>
 /// </remarks>
 public sealed class BacktestOrderExecution
@@ -34,17 +34,17 @@ public sealed class BacktestOrderExecution
     private readonly decimal _sellPriceFactor;
     private readonly decimal _commissionRate;
 
-    /// <summary>Создаёт эмулятор без проскальзывания и комиссии.</summary>
+    /// <summary>Creates an emulator without slippage and commission.</summary>
     public BacktestOrderExecution()
         : this(new BacktestExecutionOptions())
     {
     }
 
     /// <summary>
-    /// Создаёт эмулятор с заданными издержками.
+    /// Creates an emulator with the specified costs.
     /// </summary>
-    /// <param name="slippagePercent">Проскальзывание в процентах (0.1 = 0.1%).</param>
-    /// <param name="commissionPercent">Комиссия в процентах от объёма сделки (0.05 = 0.05%).</param>
+    /// <param name="slippagePercent">Slippage in percent (0.1 = 0.1%).</param>
+    /// <param name="commissionPercent">Commission as a percentage of the trade volume (0.05 = 0.05%).</param>
     public BacktestOrderExecution(double slippagePercent, double commissionPercent)
         : this(new BacktestExecutionOptions
         {
@@ -55,7 +55,7 @@ public sealed class BacktestOrderExecution
     }
 
     /// <summary>
-    /// Создаёт эмулятор с полной конфигурацией исполнения.
+    /// Creates an emulator with the full execution configuration.
     /// </summary>
     public BacktestOrderExecution(BacktestExecutionOptions options)
     {
@@ -92,11 +92,11 @@ public sealed class BacktestOrderExecution
     }
 
     /// <summary>
-    /// Исполняет торговый сигнал и возвращает список фактических сделок.
+    /// Executes a trading signal and returns the list of actual trades.
     /// </summary>
     /// <remarks>
-    /// Каждая нога исполняется независимо по своему стакану. Пустой или
-    /// односторонний стакан по нужной стороне означает отсутствие исполнения.
+    /// Each leg is executed independently against its own order book. An empty or
+    /// one-sided order book on the required side means no execution.
     /// </remarks>
     public MyTrade[] Execute(PairTradingSignal signal)
     {
@@ -116,7 +116,7 @@ public sealed class BacktestOrderExecution
             return;
         }
 
-        // Положительный объём — покупка (идём по ask), отрицательный — продажа (по bid).
+        // A positive quantity is a buy (walks the ask), a negative one is a sell (walks the bid).
         var direction = Math.Sign(qtyLots);
         var levels = direction > 0 ? book.Asks : book.Bids;
 
@@ -141,7 +141,7 @@ public sealed class BacktestOrderExecution
                 continue;
             }
 
-            // Сделками торгуются целые лоты, поэтому доступный объём округляем вниз.
+            // Trades are executed in whole lots, so the available volume is rounded down.
             var availableLots = decimal.Floor((decimal)level.Size * (decimal)_options.MaxLevelParticipation);
 
             if (availableLots <= 0)
@@ -152,7 +152,7 @@ public sealed class BacktestOrderExecution
             var fillLots = Math.Min(remainingLots, availableLots);
             var price = (decimal)level.Price * (direction > 0 ? _buyPriceFactor : _sellPriceFactor);
 
-            // Дробим исполнение уровня на несколько трейдов, если задан лимит.
+            // Split the execution of a level into several trades if a limit is set.
             while (fillLots > 0)
             {
                 var chunkLots = _options.MaxTradeLots > 0
@@ -169,7 +169,7 @@ public sealed class BacktestOrderExecution
                     Timestamp = book.Timestamp,
                     Qty = signedLots,
                     Price = price,
-                    // Комиссия берётся с фактического объёма по цене исполнения.
+                    // Commission is taken from the actual volume at the execution price.
                     Commission = Math.Abs(signedLots) * price * _commissionRate,
                 });
 
@@ -202,32 +202,32 @@ public sealed class BacktestOrderExecution
 }
 
 /// <summary>
-/// Настройки эмуляции исполнения для <see cref="BacktestOrderExecution"/>.
+/// Execution emulation settings for <see cref="BacktestOrderExecution"/>.
 /// </summary>
 public sealed record BacktestExecutionOptions
 {
     /// <summary>
-    /// Проскальзывание в процентах (0.1 = 0.1%). Применяется к цене каждого
-    /// уровня: покупка дорожает, продажа дешевеет.
+    /// Slippage in percent (0.1 = 0.1%). Applied to the price of each
+    /// level: a buy becomes more expensive, a sell becomes cheaper.
     /// </summary>
     public double SlippagePercent { get; init; }
 
     /// <summary>
-    /// Комиссия в процентах от объёма сделки (0.05 = 0.05%). Записывается в
-    /// <see cref="MyTrade.Commission"/> и уменьшает денежный поток портфеля.
+    /// Commission as a percentage of the trade volume (0.05 = 0.05%). Recorded in
+    /// <see cref="MyTrade.Commission"/> and reduces the portfolio cash flow.
     /// </summary>
     public double CommissionPercent { get; init; }
 
     /// <summary>
-    /// Максимальный объём одного трейда в лотах. <c>0</c> — не дробить
-    /// исполнение уровня. Например, <c>1</c> даёт по трейду на каждый лот.
+    /// Maximum volume of a single trade in lots. <c>0</c> — do not split
+    /// the execution of a level. For example, <c>1</c> gives one trade per lot.
     /// </summary>
     public int MaxTradeLots { get; init; }
 
     /// <summary>
-    /// Доля доступного объёма уровня, которую может забрать заявка, в
-    /// интервале <c>(0, 1]</c>. Значение меньше единицы эмулирует частичное
-    /// исполнение из-за конкуренции за ликвидность.
+    /// Share of the available level volume that the order can take, in the
+    /// <c>(0, 1]</c> interval. A value below one emulates partial
+    /// execution due to competition for liquidity.
     /// </summary>
     public double MaxLevelParticipation { get; init; } = 1.0;
 }

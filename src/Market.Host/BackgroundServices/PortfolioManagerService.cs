@@ -40,8 +40,8 @@ public class PortfolioManagerService : BackgroundService
                         var portfolio = _portfolioRepository.GetOrCreate(strategyId);
                         portfolio.Update(trade);
 
-                        // Фактическая позиция важнее намерений стратегии:
-                        // после каждой исполненной сделки сверяем её состояние.
+                        // The actual position is more important than the strategy's intentions:
+                        // after each executed trade, reconcile its state.
                         _positionReconciler.TryReconcile(portfolio);
                     }
                     catch (Exception ex)

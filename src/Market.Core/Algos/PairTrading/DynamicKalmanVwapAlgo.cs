@@ -5,21 +5,21 @@ using Market.Core.Models;
 namespace Market.Core.Algos.PairTrading;
 
 /*
-1. Динамический пересчет объема X: Так как соотношение цен меняется, 
-для удержания рыночно-нейтральной позиции объем второго актива должен рассчитываться как Volume_Y / Beta. 
-Движок запрашивает стакан X именно под этот скорректированный объем.
+1. Dynamic recalculation of X volume: Since the price ratio changes,
+to maintain a market-neutral position, the second asset's volume must be calculated as Volume_Y / Beta.
+The engine requests the X order book for exactly this adjusted volume.
 
-2. Проедание стакана (Метод GetVwap): Алгоритм последовательно суммирует объемы (level.Size) уровней стакана. 
-Если на первом уровне доступло только 1.5 лота, а нам нужно 5, он берет 1.5 лота по лучшей цене, 
-затем переходит на второй уровень, берет остаток там, и выводит средневзвешенную цену чистой покупки.
+2. Order book walking (GetVwap method): The algorithm sequentially sums the volumes (level.Size) of the order book levels.
+If only 1.5 lots are available at the first level but we need 5, it takes 1.5 lots at the best price,
+then moves to the second level, takes the remainder there, and outputs the volume-weighted average price of the net purchase.
 
-3. Безопасность Калмана: Фильтр обучается на Mid-VWAP (среднее между VWAP покупки и VWAP продажи). 
-Это гарантирует, что модель не сдвинет внутреннее математическое ожидание беты из-за того, 
-что на одной из бирж временно расширился спред.
+3. Kalman safety: The filter is trained on the mid-VWAP (the average between the buy VWAP and the sell VWAP).
+This ensures that the model does not shift its internal expected beta because
+the spread temporarily widened on one of the exchanges.
 
-4. СОБЫТИЙНЫЙ ДИНАМИЧЕСКИЙ КАЛМАН (LAV): Движок принимает асинхронные тики любого из инструментов, 
-хранит последнее состояние стакана партнера, вычисляет реальный dt между событиями для масштабирования QBeta 
-и накладывает штраф за "устаревание" данных на RBeta.
+4. EVENT-DRIVEN DYNAMIC KALMAN (LAV): The engine accepts asynchronous ticks from either instrument,
+keeps the last order book state of the partner instrument, computes the real dt between events to scale QBeta,
+and applies a data "staleness" penalty to RBeta.
 */
 
 public class DynamicKalmanVwapAlgo : PairTradingAlgoBase
@@ -71,7 +71,7 @@ public class DynamicKalmanVwapAlgo : PairTradingAlgoBase
         var requiredVolumeX = _requiredYQty / _kalmanFilter.Beta;
         _quoteX = _lastDepthX.GetVwapQuote(requiredVolumeX);
 
-        // Пустой/неликвидный стакан даёт NaN — не пускаем его в фильтр.
+        // An empty/illiquid order book yields NaN — do not let it into the filter.
         if (!IsValidQuote(_quoteX))
         {
             return null;
@@ -110,13 +110,13 @@ public class DynamicKalmanVwapAlgo : PairTradingAlgoBase
         var beta = _kalmanFilter.Beta;
         var sigma = _kalmanFilter.Sigma;
 
-        // Расчет торговых спредов по РЕАЛЬНЫМ ценам исполнения (VWAP)
+        // Calculate trading spreads using REAL execution prices (VWAP)
         var spreadBuyY_SellX = _quoteY!.Ask - (beta * _quoteX!.Bid);
         var spreadSellY_BuyX = _quoteY!.Bid - (beta * _quoteX!.Ask);
         var zScoreBuy = spreadBuyY_SellX / sigma;
         var zScoreSell = spreadSellY_BuyX / sigma;
 
-        // Защита от деления на ноль и «отравления» сигнала значениями NaN/Infinity.
+        // Protect against division by zero and signal "poisoning" with NaN/Infinity.
         if (!double.IsFinite(zScoreBuy) || !double.IsFinite(zScoreSell))
         {
             return null;
@@ -155,8 +155,8 @@ public class DynamicKalmanVwapAlgo : PairTradingAlgoBase
         var xQty = 0;
         var yQty = 0;
 
-        // Комиссии уменьшают фактический edge входа: переводим их в единицы Z-Score
-        // и ужесточаем порог входа на эту величину (при нулевых ставках фильтр выключен).
+        // Commissions reduce the actual entry edge: convert them into Z-score units
+        // and tighten the entry threshold by that amount (the filter is disabled at zero rates).
         var feesInZScore = CalculateFeesInZScore(beta);
 
         if (!HasOpenPosition)
@@ -167,13 +167,13 @@ public class DynamicKalmanVwapAlgo : PairTradingAlgoBase
                 _lotSizeY,
                 _maxLots);
 
-            // Вход в Short Y / Long X имеет смысл, только если спред ПРОДАЖИ (Sell) превысил верхний порог.
-            // Мы будем бить по стакану: продавать Y по Bid и покупать X по Ask.
+            // Entering Short Y / Long X makes sense only if the SELL spread has exceeded the upper threshold.
+            // We will hit the order book: sell Y at Bid and buy X at Ask.
             if (zScoreSell - feesInZScore > _entryThreshold)
             {
                 return (xQty, -yQty);
             }
-            // Вход в Long Y / Short X: покупаем Y по Ask, продаем X по Bid.
+            // Entry into Long Y / Short X: buy Y at Ask, sell X at Bid.
             else if (zScoreBuy + feesInZScore < -_entryThreshold)
             {
                 return (-xQty, yQty);
@@ -181,14 +181,14 @@ public class DynamicKalmanVwapAlgo : PairTradingAlgoBase
         }
         else if (_openYQtyLots < 0 && zScoreBuy <= _exitThreshold)
         {
-            // Выход из позиции Short Y / Long X означает, что нам нужно КУПИТЬ Y (по Ask) и ПРОДАТЬ X (по Bid).
-            // Поэтому мы отслеживаем zScoreBuy для выхода.
+            // Exiting a Short Y / Long X position means we need to BUY Y (at Ask) and SELL X (at Bid).
+            // That is why we track zScoreBuy for the exit.
             yQty = -_openYQtyLots;
             xQty = -_openXQtyLots;
         }
         else if (_openYQtyLots > 0 && zScoreSell >= -_exitThreshold)
         {
-            // Выход из позиции Long Y / Short X: ПРОДАЕМ Y (по Bid) и ПОКУПАЕМ X (по Ask).
+            // Exiting a Long Y / Short X position: SELL Y (at Bid) and BUY X (at Ask).
             yQty = -_openYQtyLots;
             xQty = -_openXQtyLots;
         }
@@ -197,7 +197,7 @@ public class DynamicKalmanVwapAlgo : PairTradingAlgoBase
     }
 
     /// <summary>
-    /// Стоимость комиссий «вход + выход» в единицах Z-Score для текущего спреда.
+    /// The cost of "entry + exit" commissions in Z-score units for the current spread.
     /// </summary>
     private double CalculateFeesInZScore(double beta)
     {

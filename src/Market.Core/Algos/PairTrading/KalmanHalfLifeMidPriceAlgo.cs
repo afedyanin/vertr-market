@@ -5,8 +5,8 @@ namespace Market.Core.Algos.PairTrading;
 
 public class KalmanHalfLifeMidPriceAlgo : PairTradingAlgoBase
 {
-    // Калман 2: Онлайн-оценка AR(1) для спреда (Модель Орнштейна-Уленбека)
-    // Момент входа в позицию (по таймстампам стаканов) — для тайм-стопа по полураспаду.
+    // Kalman 2: Online AR(1) estimation for the spread (Ornstein-Uhlenbeck model)
+    // Position entry time (by order book timestamps) — for the half-life time stop.
     private DateTime? _entryTime = null;
 
     private readonly double _entryThreshold;
@@ -66,7 +66,7 @@ public class KalmanHalfLifeMidPriceAlgo : PairTradingAlgoBase
 
     private PairTradingSignal? ProcessTick()
     {
-        // Пока не получили данные по обоим инструментам — расчет невозможен
+        // Until data for both instruments is received, calculation is impossible
         if (_lastDepthX == null || _lastDepthY == null)
         {
             return null;
@@ -81,16 +81,16 @@ public class KalmanHalfLifeMidPriceAlgo : PairTradingAlgoBase
         var sigma = _kalmanFilter.Sigma;
         var beta = _kalmanFilter.Beta;
 
-        // РАСЧЕТ РЕАЛЬНЫХ ТОРГОВЫХ СПРЕДОВ С УЧЕТОМ BID/ASK
-        // Спред, если мы заходим в LONG Y и SHORT X (Покупаем Y по Ask, продаем X по Bid)
+        // CALCULATE REAL TRADING SPREADS TAKING BID/ASK INTO ACCOUNT
+        // Spread if we enter LONG Y and SHORT X (Buy Y at Ask, sell X at Bid)
         var spreadBuyY_SellX = _lastDepthY!.BestAsk - (beta * _lastDepthX!.BestBid);
-        // Спред, если мы заходим в SHORT Y и LONG X (Продаем Y по Bid, покупаем X по Ask)
+        // Spread if we enter SHORT Y and LONG X (Sell Y at Bid, buy X at Ask)
         var spreadSellY_BuyX = _lastDepthY.BestBid - (beta * _lastDepthX.BestAsk);
 
         var zScoreBuy = spreadBuyY_SellX / sigma;
         var zScoreSell = spreadSellY_BuyX / sigma;
 
-        // Защита от деления на ноль и «отравления» сигнала значениями NaN/Infinity.
+        // Protect against division by zero and signal "poisoning" with NaN/Infinity.
         if (!zScoreBuy.HasValue ||
             !double.IsFinite(zScoreBuy.Value) ||
             !zScoreSell.HasValue ||
@@ -134,13 +134,13 @@ public class KalmanHalfLifeMidPriceAlgo : PairTradingAlgoBase
     }
 
     /// <summary>
-    /// Актуальное время пары — максимальный из таймстампов последних стаканов X и Y.
+    /// The current pair timestamp — the maximum of the latest X and Y order book timestamps.
     /// </summary>
     private DateTime LatestTimestamp()
         => _lastDepthX!.Timestamp >= _lastDepthY!.Timestamp ? _lastDepthX.Timestamp : _lastDepthY.Timestamp;
 
     /// <summary>
-    /// Время удержания позиции в секундах (по таймстампам стаканов, а не по числу тиков).
+    /// Position holding time in seconds (by order book timestamps, not by tick count).
     /// </summary>
     private double SecondsInTrade()
         => _entryTime.HasValue ? (LatestTimestamp() - _entryTime.Value).TotalSeconds : 0.0;
@@ -163,13 +163,13 @@ public class KalmanHalfLifeMidPriceAlgo : PairTradingAlgoBase
                 _lotSizeY,
                 _maxLots);
 
-            // Вход в Short Y / Long X имеет смысл, только если спред ПРОДАЖИ (Sell) превысил верхний порог.
-            // Мы будем бить по стакану: продавать Y по Bid и покупать X по Ask.
+            // Entering Short Y / Long X makes sense only if the SELL spread has exceeded the upper threshold.
+            // We will hit the order book: sell Y at Bid and buy X at Ask.
             if (zScoreSell > _entryThreshold)
             {
                 return (xQty, -yQty);
             }
-            // Вход в Long Y / Short X: покупаем Y по Ask, продаем X по Bid.
+            // Entry into Long Y / Short X: buy Y at Ask, sell X at Bid.
             else if (zScoreBuy < -_entryThreshold)
             {
                 return (-xQty, yQty);
@@ -177,26 +177,26 @@ public class KalmanHalfLifeMidPriceAlgo : PairTradingAlgoBase
         }
         else if (!isCointegrated)
         {
-            // Выход: коинтеграция полностью исчезла
+            // Exit: cointegration has completely disappeared
             yQty = -_openYQtyLots;
             xQty = -_openXQtyLots;
         }
         else if (SecondsInTrade() > (halfLife * 2.5))
         {
-            // Выход: позиция висит дольше, чем 2-3 периода полураспада
+            // Exit: the position has been held longer than 2-3 half-life periods
             yQty = -_openYQtyLots;
             xQty = -_openXQtyLots;
         }
         else if (_openYQtyLots < 0 && zScoreBuy <= _exitThreshold)
         {
-            // Выход из позиции Short Y / Long X означает, что нам нужно КУПИТЬ Y (по Ask) и ПРОДАТЬ X (по Bid).
-            // Поэтому мы отслеживаем zScoreBuy для выхода.
+            // Exiting a Short Y / Long X position means we need to BUY Y (at Ask) and SELL X (at Bid).
+            // That is why we track zScoreBuy for the exit.
             yQty = -_openYQtyLots;
             xQty = -_openXQtyLots;
         }
         else if (_openYQtyLots > 0 && zScoreSell >= -_exitThreshold)
         {
-            // Выход из позиции Long Y / Short X: ПРОДАЕМ Y (по Bid) и ПОКУПАЕМ X (по Ask).
+            // Exiting a Long Y / Short X position: SELL Y (at Bid) and BUY X (at Ask).
             yQty = -_openYQtyLots;
             xQty = -_openXQtyLots;
         }

@@ -7,16 +7,16 @@ public class KalmanFilterEstimatorTests
     [Test]
     public void KalmanFilterEstimatorSample()
     {
-        // Симулируем цены двух коинтегрированных активов (например, BTC и ETH)
-        // АssetY в среднем в 1.5 раза дороже AssetX + шум
+        // Simulate prices of two cointegrated assets (e.g. BTC and ETH)
+        // AssetY is on average 1.5 times more expensive than AssetX + noise
         double[] assetX = { 100, 101, 100, 102, 104, 103, 105, 106, 104, 105 };
         double[] assetY = { 150, 152, 149, 153, 155, 156, 158, 159, 155, 157 };
 
-        // Инициализация фильтра Калмана для оценки беты
-        // Начальное предположение: Beta = 1.0, Ковариация ошибки = 1.0
+        // Initialize the Kalman filter for beta estimation
+        // Initial assumption: Beta = 1.0, error covariance = 1.0
         var kalman = new KalmanFilterEstimator(initialBeta: 1.0, initialErrorCovariance: 1.0);
 
-        Console.WriteLine("Шаг\tЦена X\tЦена Y\t Beta\t Spread");
+        Console.WriteLine("Step\tPrice X\tPrice Y\t Beta\t Spread");
         Console.WriteLine("-----------------------------------");
 
         for (int i = 0; i < assetX.Length; i++)
@@ -24,10 +24,10 @@ public class KalmanFilterEstimatorTests
             double x = assetX[i];
             double y = assetY[i];
 
-            // Обновляем фильтр текущими ценами и получаем новую бету
+            // Update the filter with the current prices and get the new beta
             kalman.Update(x, y);
 
-            // Расчет текущего спреда: Y - Beta * X
+            // Calculate the current spread: Y - Beta * X
             double spread = y - (kalman.Beta * x);
 
             Console.WriteLine($"{i + 1}\t{x:F1}\t{y:F1}\t{kalman.Beta:F4}\t{spread:F4}");
@@ -41,13 +41,13 @@ public class KalmanFilterEstimatorTests
     {
         var kalman = new KalmanFilterEstimator(initialBeta: 1.0, initialErrorCovariance: 1.0);
 
-        Console.WriteLine("Цена X\tЦена Y\t Beta\t Spread");
+        Console.WriteLine("Price X\tPrice Y\t Beta\t Spread");
         Console.WriteLine("-----------------------------------");
 
-        // Обновляем фильтр текущими ценами и получаем новую бету
+        // Update the filter with the current prices and get the new beta
         kalman.Update(x, y);
 
-        // Расчет текущего спреда: Y - Beta * X
+        // Calculate the current spread: Y - Beta * X
         double spread = y - (kalman.Beta * x);
 
         Console.WriteLine($"{x:F1}\t{y:F1}\t{kalman.Beta:F4}\t{spread:F8}");

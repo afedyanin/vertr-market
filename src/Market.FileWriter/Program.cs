@@ -27,9 +27,9 @@ public static class Program
             .AddCommandLine(args)
             .Build();
 
-        // Sink-и задаются в коде, а не в appsettings: Serilog не умеет накладывать
-        // массивы WriteTo из разных файлов, и при двух конфигах sink дублируется.
-        // В контейнере логи идут только в stdout, чтобы их собирал Docker.
+        // Sinks are configured in code rather than in appsettings: Serilog cannot merge
+        // WriteTo arrays from different files, so with two configs the sink is duplicated.
+        // In a container, logs go only to stdout so that Docker can collect them.
         var loggerConfiguration = new LoggerConfiguration()
             .ReadFrom.Configuration(configuration)
             .WriteTo.Console(outputTemplate: OutputTemplate);

@@ -1,7 +1,7 @@
 namespace Market.BacktestEngine;
 
 /// <summary>
-/// Ошибка конфигурации или запуска бэктеста.
+/// Error in the backtest configuration or run.
 /// </summary>
 public sealed class BacktestConfigurationException : Exception
 {

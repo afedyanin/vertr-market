@@ -42,7 +42,7 @@ public class PendingTradeBufferTests
     [Test]
     public void Drain_LocalHandleAfterRemoval_DoesNotDuplicateTrades()
     {
-        // Arrange: Add вернул handle, но параллельный поток уже снял запись.
+        // Arrange: Add returned a handle, but a parallel flow has already removed the entry.
         var buffer = new PendingTradeBuffer(TimeSpan.FromMinutes(1));
         var strategyId = Guid.NewGuid();
         var handle = buffer.Add("order-1", [Trade("order-1", "t1")]);
@@ -62,13 +62,13 @@ public class PendingTradeBufferTests
     [Test]
     public void Drain_LocalHandle_ReturnsTradesWhenEntryWasAlreadyRemoved()
     {
-        // Arrange: имитируем окно гонки, когда запись снята до добавления сделки.
+        // Arrange: simulate the race window when the entry is removed before the trade is added.
         var buffer = new PendingTradeBuffer(TimeSpan.FromMinutes(1));
         var strategyId = Guid.NewGuid();
         var handle = buffer.Add("order-1", []);
         _ = buffer.TryDrain("order-1", strategyId);
 
-        // Add после удаления создаёт новую запись, но handle старой остаётся валидным.
+        // Add after removal creates a new entry, but the handle of the old one remains valid.
         var lateEntry = buffer.Add("order-1", [Trade("order-1", "t1")]);
 
         // Act
@@ -92,8 +92,8 @@ public class PendingTradeBufferTests
         var strategyId = Guid.NewGuid();
         var delivered = new ConcurrentBag<string>();
 
-        // Producer повторяет поведение сервиса: Add + повторная проверка
-        // маппинга + дренаж собственного handle.
+        // The producer repeats the service behavior: Add + re-check of the
+        // mapping + draining of its own handle.
         var producer = Task.Run(() =>
         {
             for (var i = 0; i < totalTrades; i++)
@@ -108,7 +108,7 @@ public class PendingTradeBufferTests
             }
         });
 
-        // Resolver имитирует PostOrderInternal: снимает запись по ключу.
+        // The resolver imitates PostOrderInternal: removes the entry by key.
         var resolver = Task.Run(async () =>
         {
             for (var i = 0; i < 1_000; i++)

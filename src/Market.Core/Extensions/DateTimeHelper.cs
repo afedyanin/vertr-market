@@ -34,13 +34,13 @@ public static class DateTimeHelper
             return timestampUs;
         }
 
-        // Для положительных timestamps (после 1970 года)
+        // For positive timestamps (after 1970)
         if (timestampUs >= 0)
         {
             return (timestampUs / intervalUs) * intervalUs;
         }
 
-        // Для отрицательных timestamps (до 1970 года)
+        // For negative timestamps (before 1970)
         long remainder = timestampUs % intervalUs;
         return remainder == 0 ? timestampUs : timestampUs - (intervalUs + remainder);
     }
