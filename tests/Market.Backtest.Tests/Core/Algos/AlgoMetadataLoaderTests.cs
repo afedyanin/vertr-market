@@ -1,7 +1,8 @@
+using Market.Core.Algos;
 using Market.Core.Algos.PairTrading;
 using Market.Core.Algos.PairTradingV2;
 
-namespace Market.BacktestEngine.Tests;
+namespace Market.Backtest.Tests.Core.Algos;
 
 public class AlgoMetadataLoaderTests
 {
@@ -94,7 +95,7 @@ public class AlgoMetadataLoaderTests
     [Test]
     public void ParseJson_InvalidJson_Throws()
     {
-        Assert.Throws<BacktestConfigurationException>(() =>
+        Assert.Throws<InvalidOperationException>(() =>
             _ = AlgoMetadataLoader.ParseJson("{ not json"));
     }
 
@@ -109,7 +110,7 @@ public class AlgoMetadataLoaderTests
             }
             """;
 
-        Assert.Throws<BacktestConfigurationException>(() =>
+        Assert.Throws<InvalidOperationException>(() =>
             _ = AlgoMetadataLoader.ParseJson(json));
     }
 
@@ -124,7 +125,7 @@ public class AlgoMetadataLoaderTests
             }
             """;
 
-        Assert.Throws<BacktestConfigurationException>(() =>
+        Assert.Throws<InvalidOperationException>(() =>
             _ = AlgoMetadataLoader.ParseJson(json));
     }
 
@@ -140,7 +141,7 @@ public class AlgoMetadataLoaderTests
             }
             """;
 
-        Assert.Throws<BacktestConfigurationException>(() =>
+        Assert.Throws<InvalidOperationException>(() =>
             _ = AlgoMetadataLoader.ParseJson(json));
     }
 
@@ -210,7 +211,7 @@ public class AlgoMetadataLoaderTests
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        Assert.Throws<BacktestConfigurationException>(
+        Assert.Throws<InvalidOperationException>(
             () => AlgoMetadataLoader.CreateStrategy(metadata));
     }
 
@@ -228,7 +229,7 @@ public class AlgoMetadataLoaderTests
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        var exception = Assert.Throws<BacktestConfigurationException>(
+        var exception = Assert.Throws<InvalidOperationException>(
             () => AlgoMetadataLoader.CreateStrategy(metadata));
 
         Assert.That(exception!.Message, Does.Contain("UnknownAlgo"));
@@ -251,14 +252,14 @@ public class AlgoMetadataLoaderTests
         var json = CreateMetadataWithParam(key, value);
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        Assert.Throws<BacktestConfigurationException>(
+        Assert.Throws<InvalidOperationException>(
             () => AlgoMetadataLoader.CreateStrategy(metadata));
     }
 
     [Test]
     public void Load_MissingFile_Throws()
     {
-        Assert.Throws<BacktestConfigurationException>(() =>
+        Assert.Throws<InvalidOperationException>(() =>
             _ = AlgoMetadataLoader.Load(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json")));
     }
 

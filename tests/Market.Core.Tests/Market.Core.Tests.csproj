@@ -28,10 +28,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Data\books_2026-10-05.bin.gz">
+    <None Update="Books\books_2026-10-05.bin.gz">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Data\books_2026-10-06.bin.gz">
+    <None Update="Books\books_2026-10-06.bin.gz">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Books\books_2026-11-27.bin.gz">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

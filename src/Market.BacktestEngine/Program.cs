@@ -1,4 +1,5 @@
-﻿using Market.Core.FileStore;
+﻿using Market.Core.Algos;
+using Market.Core.FileStore;
 using Market.Infrastructure;
 
 namespace Market.BacktestEngine;

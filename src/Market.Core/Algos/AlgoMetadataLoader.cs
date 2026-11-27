@@ -1,8 +1,7 @@
 using System.Text.Json;
-using Market.Core.Algos;
 using Market.Core.Models;
 
-namespace Market.BacktestEngine;
+namespace Market.Core.Algos;
 
 /// <summary>
 /// Загрузка и проверка метаданных стратегии для бэктеста.
@@ -25,7 +24,7 @@ public static class AlgoMetadataLoader
 
         if (!File.Exists(filePath))
         {
-            throw new BacktestConfigurationException($"Файл метаданных не найден: {filePath}");
+            throw new InvalidOperationException($"Файл метаданных не найден: {filePath}");
         }
 
         return ParseJson(File.ReadAllText(filePath));
@@ -46,12 +45,12 @@ public static class AlgoMetadataLoader
         }
         catch (JsonException ex)
         {
-            throw new BacktestConfigurationException($"Некорректный JSON метаданных стратегии: {ex.Message}", ex);
+            throw new InvalidOperationException($"Некорректный JSON метаданных стратегии: {ex.Message}", ex);
         }
 
         if (metadata is null)
         {
-            throw new BacktestConfigurationException("JSON метаданных стратегии пуст.");
+            throw new InvalidOperationException("JSON метаданных стратегии пуст.");
         }
 
         Validate(metadata);
@@ -72,7 +71,7 @@ public static class AlgoMetadataLoader
         }
         catch (Exception ex) when (ex is ArgumentException or NotImplementedException)
         {
-            throw new BacktestConfigurationException(
+            throw new InvalidOperationException(
                 $"Не удалось создать стратегию '{metadata.AlgoType}': {ex.Message}",
                 ex);
         }
@@ -82,17 +81,17 @@ public static class AlgoMetadataLoader
     {
         if (metadata.StrategyId == Guid.Empty)
         {
-            throw new BacktestConfigurationException("В метаданных не задан 'strategyId'.");
+            throw new InvalidOperationException("В метаданных не задан 'strategyId'.");
         }
 
         if (string.IsNullOrWhiteSpace(metadata.AlgoType))
         {
-            throw new BacktestConfigurationException("В метаданных не задан 'algoType'.");
+            throw new InvalidOperationException("В метаданных не задан 'algoType'.");
         }
 
         if (metadata.AssetX == metadata.AssetY)
         {
-            throw new BacktestConfigurationException(
+            throw new InvalidOperationException(
                 $"'assetX' и 'assetY' должны различаться, получено {metadata.AssetX}.");
         }
     }
