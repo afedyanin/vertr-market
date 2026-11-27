@@ -1,4 +1,5 @@
 ﻿using MessagePack;
+using System.Text.Json.Serialization;
 
 namespace Market.Core.Models;
 
@@ -33,7 +34,7 @@ public class OrderBookDepth
     /// Односторонний/пустой стакан не содержит валидных цен и должен пропускаться.
     /// </summary>
     [IgnoreMember]
-    public bool IsValid => Bids is { Length: > 0 } && Asks is { Length: > 0 };
+    public bool IsValid => BestBid is > 0 && BestAsk is > 0;
 
     public OrderBookDepth(
         DateTime timestamp,
@@ -57,6 +58,10 @@ public readonly struct OrderBookLevel
     [Key(1)]
     public double Size { get; }
 
+    // Атрибут обязателен: System.Text.Json (транспорт через Redis) не использует
+    // параметризованный конструктор значимого типа автоматически. Без него
+    // десериализация создаёт default(OrderBookLevel) с Price=Size=0.
+    [JsonConstructor]
     public OrderBookLevel(double price, double size)
     {
         Price = price;

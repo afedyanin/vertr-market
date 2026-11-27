@@ -195,11 +195,11 @@ public class KalmanFilterBasicStrategyTestsBack
 
         await foreach (var book in books)
         {
-            if (book.AssetId == AssetX && IsUsable(book))
+            if (book.AssetId == AssetX && book.IsValid)
             {
                 lastValidBookX = book;
             }
-            else if (book.AssetId == AssetY && IsUsable(book))
+            else if (book.AssetId == AssetY && book.IsValid)
             {
                 lastValidBookY = book;
             }
@@ -305,9 +305,6 @@ public class KalmanFilterBasicStrategyTestsBack
             [new OrderBookLevel(bid.Value, size)],
             [new OrderBookLevel(ask.Value, size)]);
     }
-
-    private static bool IsUsable(OrderBookDepth book)
-        => book.IsValid && book.BestBid is > 0 && book.BestAsk is > 0;
 
     private static void Apply(Portfolio portfolio, IEnumerable<MyTrade> trades, List<MyTrade> allTrades)
     {
