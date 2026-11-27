@@ -2,7 +2,7 @@ using Market.Core.Algos;
 using Market.Core.Algos.PairTrading;
 using Market.Core.Algos.PairTradingV2;
 
-namespace Market.Backtest.Tests.Core.Algos;
+namespace Market.Core.Tests.Algos;
 
 public class AlgoMetadataLoaderTests
 {
@@ -150,7 +150,7 @@ public class AlgoMetadataLoaderTests
     {
         var metadata = AlgoMetadataLoader.ParseJson(KalmanBasicJson);
 
-        var strategy = AlgoMetadataLoader.CreateStrategy(metadata);
+        var strategy = AlgoFactory.Create(metadata);
 
         Assert.That(strategy, Is.InstanceOf<KalmanFilterBasicStrategy>());
     }
@@ -160,7 +160,7 @@ public class AlgoMetadataLoaderTests
     {
         var metadata = AlgoMetadataLoader.ParseJson(KalmanMidPriceJson);
 
-        var strategy = AlgoMetadataLoader.CreateStrategy(metadata);
+        var strategy = AlgoFactory.Create(metadata);
 
         Assert.That(strategy, Is.InstanceOf<KalmanMidPriceAlgo>());
     }
@@ -185,7 +185,7 @@ public class AlgoMetadataLoaderTests
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        var strategy = AlgoMetadataLoader.CreateStrategy(metadata);
+        var strategy = AlgoFactory.Create(metadata);
 
         Assert.That(strategy, Is.InstanceOf<RandomPairTradingStrategy>());
     }
@@ -212,7 +212,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         Assert.Throws<InvalidOperationException>(
-            () => AlgoMetadataLoader.CreateStrategy(metadata));
+            () => AlgoFactory.Create(metadata));
     }
 
     [Test]
@@ -230,7 +230,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => AlgoMetadataLoader.CreateStrategy(metadata));
+            () => AlgoFactory.Create(metadata));
 
         Assert.That(exception!.Message, Does.Contain("UnknownAlgo"));
     }
@@ -253,7 +253,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         Assert.Throws<InvalidOperationException>(
-            () => AlgoMetadataLoader.CreateStrategy(metadata));
+            () => AlgoFactory.Create(metadata));
     }
 
     [Test]

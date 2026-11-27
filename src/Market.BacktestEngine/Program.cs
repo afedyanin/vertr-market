@@ -33,7 +33,7 @@ internal static class Program
             }
 
             var metadata = AlgoMetadataLoader.Load(arguments.AlgoMetadataFilePath);
-            var algo = AlgoMetadataLoader.CreateStrategy(metadata);
+            var algo = AlgoFactory.Create(metadata);
 
             var executionOptions = new BacktestExecutionOptions
             {

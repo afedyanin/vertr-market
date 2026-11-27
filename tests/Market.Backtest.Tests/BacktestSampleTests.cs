@@ -1,31 +1,45 @@
-﻿using Market.Core.FileStore;
+﻿using Market.Core.Algos;
+using Market.Core.FileStore;
 
 namespace Market.Backtest.Tests;
 
 public class BacktestSampleTests
 {
-    [TestCase("Books\\books_2026-11-27.bin.gz", 10)]
-    public async Task CanRunSimpleBacktest(string filePath, int assetId)
+    [TestCase("Books\\books_2026-11-27.bin.gz", "Strategies\\basic_01.json")]
+    public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath)
     {
-        var books = OrderBookFileReader.ReadAsync(filePath);
-        var booksCount = 0;
+        var books = OrderBookFileReader.ReadAsync(booksFilePath);
+        var algoMetadata = AlgoMetadataLoader.Load(strategyFilePath);
+        var strategy = AlgoFactory.Create(algoMetadata);
 
-        // TODO: Create strategy
+        var booksCount = 0;
+        var signalsCount = 0;
 
         await foreach (var book in books)
         {
-            if (book.AssetId == (ushort)assetId && book.IsValid)
+            if (!book.IsValid)
             {
-                Console.WriteLine($"#{booksCount++} {book.Timestamp:O} Bid={book.BestBid:N} Ask={book.BestAsk:N} Mid={book.MidPrice:N}");
+                continue;
+            }
 
-                if (booksCount > 1000)
-                {
-                    break;
-                }
+            if (book.AssetId != strategy.AssetX && book.AssetId != strategy.AssetY)
+            {
+                continue;
+            }
+
+            var signal = strategy.ProcessBook(book);
+
+            if (signal is not null)
+            {
+                Console.WriteLine($"#{signalsCount++} Time={book.Timestamp:O} XQty={signal.XQtyLots} YQty={signal.YQtyLots}");
+            }
+
+            if (booksCount++ > 1000)
+            {
+                break;
             }
         }
 
         Assert.That(booksCount, Is.GreaterThan(0));
-
     }
 }

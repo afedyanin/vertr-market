@@ -4,7 +4,7 @@ using Market.Core.Models;
 namespace Market.Core.Algos;
 
 /// <summary>
-/// Загрузка и проверка метаданных стратегии для бэктеста.
+/// Loads and validates strategy metadata for backtesting.
 /// </summary>
 public static class AlgoMetadataLoader
 {
@@ -16,7 +16,7 @@ public static class AlgoMetadataLoader
     };
 
     /// <summary>
-    /// Читает <see cref="AlgoMetadata"/> из JSON-файла.
+    /// Reads <see cref="AlgoMetadata"/> from a JSON file.
     /// </summary>
     public static AlgoMetadata Load(string filePath)
     {
@@ -24,14 +24,14 @@ public static class AlgoMetadataLoader
 
         if (!File.Exists(filePath))
         {
-            throw new InvalidOperationException($"Файл метаданных не найден: {filePath}");
+            throw new InvalidOperationException($"Metadata file not found: {filePath}");
         }
 
         return ParseJson(File.ReadAllText(filePath));
     }
 
     /// <summary>
-    /// Разбирает и проверяет JSON с метаданными стратегии.
+    /// Parses and validates strategy metadata JSON.
     /// </summary>
     public static AlgoMetadata ParseJson(string json)
     {
@@ -45,54 +45,34 @@ public static class AlgoMetadataLoader
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Некорректный JSON метаданных стратегии: {ex.Message}", ex);
+            throw new InvalidOperationException($"Invalid strategy metadata JSON: {ex.Message}", ex);
         }
 
         if (metadata is null)
         {
-            throw new InvalidOperationException("JSON метаданных стратегии пуст.");
+            throw new InvalidOperationException("Strategy metadata JSON is empty.");
         }
 
         Validate(metadata);
         return metadata;
     }
 
-    /// <summary>
-    /// Создаёт стратегию через <see cref="AlgoFactory"/> и проверяет её параметры.
-    /// </summary>
-    public static IPairTradingAlgo CreateStrategy(AlgoMetadata metadata)
-    {
-        ArgumentNullException.ThrowIfNull(metadata);
-        Validate(metadata);
-
-        try
-        {
-            return AlgoFactory.Create(metadata);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotImplementedException)
-        {
-            throw new InvalidOperationException(
-                $"Не удалось создать стратегию '{metadata.AlgoType}': {ex.Message}",
-                ex);
-        }
-    }
-
     private static void Validate(AlgoMetadata metadata)
     {
         if (metadata.StrategyId == Guid.Empty)
         {
-            throw new InvalidOperationException("В метаданных не задан 'strategyId'.");
+            throw new InvalidOperationException("'strategyId' is not specified in the metadata.");
         }
 
         if (string.IsNullOrWhiteSpace(metadata.AlgoType))
         {
-            throw new InvalidOperationException("В метаданных не задан 'algoType'.");
+            throw new InvalidOperationException("'algoType' is not specified in the metadata.");
         }
 
         if (metadata.AssetX == metadata.AssetY)
         {
             throw new InvalidOperationException(
-                $"'assetX' и 'assetY' должны различаться, получено {metadata.AssetX}.");
+                $"'assetX' and 'assetY' must be different, got {metadata.AssetX}.");
         }
     }
 }
