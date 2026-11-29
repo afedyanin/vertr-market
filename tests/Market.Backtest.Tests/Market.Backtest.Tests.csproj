@@ -26,27 +26,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Books\" />
+    <Folder Include="Data\Books\" />
     <Folder Include="Core\" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Books\books_2026-10-05.bin.gz">
+    <None Update="Data\Books\books_2026-11-27.bin.gz">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Books\books_2026-10-06.bin.gz">
+    <None Update="Data\StaticData\sber.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Books\books_2026-11-25.bin.gz">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Books\books_2026-11-26.bin.gz">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Books\books_2026-11-27.bin.gz">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Strategies\basic_01.json">
+    <None Update="Data\Strategies\basic_01.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

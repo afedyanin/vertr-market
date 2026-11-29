@@ -2,21 +2,28 @@
 using Market.Core.FileStore;
 using Market.Core.Models;
 using Market.Infrastructure;
+using Market.Infrastructure.Repositories;
 
 namespace Market.Backtest.Tests;
 
 public class BacktestSampleTests
 {
-    [TestCase("Books\\books_2026-11-27.bin.gz", "Strategies\\basic_01.json")]
-    public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath)
+    [TestCase("Data\\Books\\books_2026-11-27.bin.gz", "Data\\Strategies\\basic_01.json", "Data\\StaticData")]
+    public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath, string staticDataPath)
     {
         var books = OrderBookFileReader.ReadAsync(booksFilePath);
         var algoMetadata = AlgoMetadataLoader.Load(strategyFilePath);
-        var provider = new TestStaticDataProvider(
-            (algoMetadata.AssetX, 1m),
-            (algoMetadata.AssetY, 1m));
-        var strategy = AlgoFactory.Create(algoMetadata, provider);
 
+        var provider = new JsonStaticDataProvider();
+        await provider.LoadFrom(staticDataPath);
+
+        var assetX = provider.GetByAssetId(algoMetadata.AssetX);
+        Assert.That(assetX, Is.Not.Null);
+
+        var assetY = provider.GetByAssetId(algoMetadata.AssetY);
+        Assert.That(assetY, Is.Not.Null);
+
+        var strategy = AlgoFactory.Create(algoMetadata, provider);
         var execution = new BacktestOrderExecution(provider, new BacktestExecutionOptions());
         var portfolio = new Portfolio { StrategyId = strategy.StrategyId };
 
@@ -30,7 +37,7 @@ public class BacktestSampleTests
                 continue;
             }
 
-            if (book.AssetId != strategy.AssetX && book.AssetId != strategy.AssetY)
+            if (book.AssetId != assetX.Id && book.AssetId != assetY.Id)
             {
                 continue;
             }
@@ -58,12 +65,9 @@ public class BacktestSampleTests
                 portfolio.Update(trade);
             }
 
-            if (strategy is IPositionReconcilable reconcilable)
-            {
-                reconcilable.ReconcilePosition(
-                    portfolio.Get(strategy.AssetX)?.Quantity ?? 0m,
-                    portfolio.Get(strategy.AssetY)?.Quantity ?? 0m);
-            }
+            strategy.ReconcilePosition(
+                portfolio.Get(assetX.Id)?.Quantity ?? 0m,
+                portfolio.Get(assetY.Id)?.Quantity ?? 0m);
         }
 
         // TODO: Close all positions if req

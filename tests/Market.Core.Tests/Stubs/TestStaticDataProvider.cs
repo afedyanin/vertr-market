@@ -7,7 +7,7 @@ internal sealed class TestStaticDataProvider : IStaticDataProvider
 {
     private readonly Dictionary<ushort, Asset> _assets;
 
-    public TestStaticDataProvider(params (ushort AssetId, decimal LotSize)[] assets)
+    public TestStaticDataProvider(params (ushort AssetId, int LotSize)[] assets)
     {
         _assets = assets.ToDictionary(
             asset => asset.AssetId,

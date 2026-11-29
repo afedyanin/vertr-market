@@ -11,15 +11,12 @@ namespace Market.Core.Algos.PairTradingV2;
 /// on the Y event (the dependent leg); X is used as the last known price.
 /// This prevents the filter from being updated twice for the same pair of books.
 /// </summary>
-public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcilable
+public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 {
-    private readonly object _sync = new();
     private readonly PairsKalmanFilter _kalmanFilter;
 
     private readonly double _entryThreshold;
     private readonly double _exitThreshold;
-    private readonly int _lotSizeX;
-    private readonly int _lotSizeY;
     private readonly int _maxLots;
     private readonly double _priceRatio;
     private readonly int _warmupTicks;
@@ -33,12 +30,9 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
     private DateTime? _entryTimestamp;
 
     public KalmanFilterBasicStrategy(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
-        : base(metadata)
+        : base(metadata, staticDataProvider)
     {
         ArgumentNullException.ThrowIfNull(staticDataProvider);
-
-        _lotSizeX = staticDataProvider.GetLotSize(metadata.AssetX);
-        _lotSizeY = staticDataProvider.GetLotSize(metadata.AssetY);
 
         var delta = GetDouble(AlgoMetadata.Keys.Delta, 1e-4);
         if (delta <= 0.0 || delta >= 1.0)
@@ -90,43 +84,19 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
         }
     }
 
-    public override PairTradingSignal? ProcessBook(OrderBookDepth book)
-    {
-        lock (_sync)
-        {
-            return base.ProcessBook(book);
-        }
-    }
-
-    /// <summary>
-    /// Reconciles the internal position with the actual portfolio position.
-    /// Call it after orders are filled/rejected so that the exit is sized
-    /// from the real volume rather than from the strategy's intent.
-    /// </summary>
-    /// <param name="xQty">Actual position in asset X, in pieces.</param>
-    /// <param name="yQty">Actual position in asset Y, in pieces.</param>
-    public void ReconcilePosition(decimal xQty, decimal yQty)
-    {
-        lock (_sync)
-        {
-            _openXQtyLots = ToLots(xQty / _lotSizeX);
-            _openYQtyLots = ToLots(yQty / _lotSizeY);
-
-            if (!HasOpenPosition)
-            {
-                _entryTimestamp = null;
-            }
-        }
-    }
-
-    private static int ToLots(decimal quantity)
-        => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
-
     // X is only remembered in the base class. The filter is updated on Y,
     // so a single pair of books is not processed twice.
     protected override PairTradingSignal? ProcessTickX() => null;
 
     protected override PairTradingSignal? ProcessTickY() => ProcessTick();
+
+    protected override void OnAfterReconcile()
+    {
+        if (!HasOpenPosition)
+        {
+            _entryTimestamp = null;
+        }
+    }
 
     private PairTradingSignal? ProcessTick()
     {
@@ -262,8 +232,8 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
 
         (var xQty, var yQty) = ApproximateLotCalculator.CalculateLots(
             stepResult.Beta,
-            _lotSizeX,
-            _lotSizeY,
+            AssetX.LotSize,
+            AssetY.LotSize,
             _maxLots);
 
         if (xQty <= 0 || yQty <= 0)
@@ -272,9 +242,10 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
         }
 
         // The expected profit from the spread reverting must cover the commissions.
-        var expectedProfit = Math.Abs(stepResult.Spread) * yQty * _lotSizeY;
-        var fees = _feeRateX * xQty * _lotSizeX * feePriceX
-            + _feeRateY * yQty * _lotSizeY * feePriceY;
+        var expectedProfit = Math.Abs(stepResult.Spread) * yQty * AssetY.LotSize;
+
+        var fees = _feeRateX * xQty * AssetX.LotSize * feePriceX
+            + _feeRateY * yQty * AssetY.LotSize * feePriceY;
 
         if (expectedProfit <= fees)
         {

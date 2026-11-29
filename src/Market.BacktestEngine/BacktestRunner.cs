@@ -7,13 +7,6 @@ namespace Market.BacktestEngine;
 /// <summary>
 /// Offline execution of strategy signals against historical order books.
 /// </summary>
-/// <remarks>
-/// Mirrors the approach used in <c>KalmanFilterBasicStrategyTestsBack</c>:
-/// signals are sized in lots, executed trades and portfolio positions are in
-/// pieces, and the actual position is returned to the strategy through
-/// <see cref="IPositionReconcilable"/>. At the end, open positions are closed
-/// at the last usable order book.
-/// </remarks>
 public static class BacktestRunner
 {
     public static async Task<BacktestRunResult> RunAsync(
@@ -44,11 +37,11 @@ public static class BacktestRunner
 
             processedBooks++;
 
-            if (book.AssetId == algo.AssetX && IsUsable(book))
+            if (book.AssetId == algo.AssetX.Id && IsUsable(book))
             {
                 lastValidBookX = book;
             }
-            else if (book.AssetId == algo.AssetY && IsUsable(book))
+            else if (book.AssetId == algo.AssetY.Id && IsUsable(book))
             {
                 lastValidBookY = book;
             }
@@ -93,11 +86,10 @@ public static class BacktestRunner
         OrderBookDepth? lastBookY)
     {
         var xQtyLots = -ToLots(
-            portfolio.Get(algo.AssetX)?.Quantity ?? 0m,
-            staticDataProvider.GetLotSize(algo.AssetX));
+            portfolio.Get(algo.AssetX.Id)?.Quantity ?? 0m, algo.AssetX.LotSize);
+
         var yQtyLots = -ToLots(
-            portfolio.Get(algo.AssetY)?.Quantity ?? 0m,
-            staticDataProvider.GetLotSize(algo.AssetY));
+            portfolio.Get(algo.AssetY.Id)?.Quantity ?? 0m, algo.AssetY.LotSize);
 
         if (xQtyLots == 0 && yQtyLots == 0)
         {
@@ -161,15 +153,10 @@ public static class BacktestRunner
 
     private static void ReconcilePosition(IPairTradingAlgo algo, Portfolio portfolio)
     {
-        if (algo is not IPositionReconcilable reconcilable)
-        {
-            return;
-        }
-
         // Portfolio quantities are stored in pieces; ReconcilePosition expects pieces too.
-        reconcilable.ReconcilePosition(
-            portfolio.Get(algo.AssetX)?.Quantity ?? 0m,
-            portfolio.Get(algo.AssetY)?.Quantity ?? 0m);
+        algo.ReconcilePosition(
+            portfolio.Get(algo.AssetX.Id)?.Quantity ?? 0m,
+            portfolio.Get(algo.AssetY.Id)?.Quantity ?? 0m);
     }
 
     private static int ToLots(decimal pieces, int lotSize)

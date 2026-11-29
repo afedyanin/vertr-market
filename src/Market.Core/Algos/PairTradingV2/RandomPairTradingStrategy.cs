@@ -39,7 +39,7 @@ namespace Market.Core.Algos.PairTradingV2;
 /// </list>
 /// </para>
 /// </remarks>
-public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcilable
+public class RandomPairTradingStrategy : PairTradingAlgoBase
 {
     private readonly object _sync = new();
     private readonly Random _random;
@@ -48,21 +48,14 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
     private readonly double _exitIntensityPerMinute;
     private readonly double _maxHoldingSeconds;
     private readonly double _beta;
-    private readonly int _lotSizeX;
-    private readonly int _lotSizeY;
     private readonly int _maxLots;
 
     private DateTime _lastProcessedTimestamp = DateTime.MinValue;
     private DateTime? _entryTimestamp;
 
     public RandomPairTradingStrategy(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
-        : base(metadata)
+        : base(metadata, staticDataProvider)
     {
-        ArgumentNullException.ThrowIfNull(staticDataProvider);
-
-        _lotSizeX = staticDataProvider.GetLotSize(metadata.AssetX);
-        _lotSizeY = staticDataProvider.GetLotSize(metadata.AssetY);
-
         _entryIntensityPerMinute = GetDouble(AlgoMetadata.Keys.EntryIntensityPerMinute, 1.0);
         _exitIntensityPerMinute = GetDouble(AlgoMetadata.Keys.ExitIntensityPerMinute, 1.0);
         _maxHoldingSeconds = GetDouble(AlgoMetadata.Keys.MaxHoldingSeconds, 0.0);
@@ -104,28 +97,6 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
             return base.ProcessBook(book);
         }
     }
-
-    /// <summary>
-    /// Reconciles the internal position with the actual portfolio position.
-    /// </summary>
-    /// <param name="xQty">Actual position in asset X, in pieces.</param>
-    /// <param name="yQty">Actual position in asset Y, in pieces.</param>
-    public void ReconcilePosition(decimal xQty, decimal yQty)
-    {
-        lock (_sync)
-        {
-            _openXQtyLots = ToLots(xQty / _lotSizeX);
-            _openYQtyLots = ToLots(yQty / _lotSizeY);
-
-            if (!HasOpenPosition)
-            {
-                _entryTimestamp = null;
-            }
-        }
-    }
-
-    private static int ToLots(decimal quantity)
-        => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
 
     // Signals are generated only on the Y event so that a single pair of books
     // does not produce two independent decisions.
@@ -171,8 +142,8 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
 
         (var lotsX, var lotsY) = ApproximateLotCalculator.CalculateLots(
             _beta,
-            _lotSizeX,
-            _lotSizeY,
+            AssetX.LotSize,
+            AssetY.LotSize,
             _maxLots);
 
         if (lotsX <= 0 || lotsY <= 0)

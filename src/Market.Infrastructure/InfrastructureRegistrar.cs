@@ -28,7 +28,6 @@ public static class InfrastructureRegistrar
     public static IServiceCollection AddStrategyRegistry(this IServiceCollection services)
     {
         services.AddSingleton<IStrategyRegistry, StrategyRegistry>();
-        services.AddSingleton<PositionReconciler>();
         return services;
     }
 

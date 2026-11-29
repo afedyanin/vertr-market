@@ -1,5 +1,4 @@
 using Market.Core.Algos;
-using Market.Core.Algos.PairTrading;
 using Market.Core.Algos.PairTradingV2;
 using Market.Core.Tests.Stubs;
 
@@ -8,7 +7,7 @@ namespace Market.Core.Tests.Algos;
 public class AlgoMetadataLoaderTests
 {
     private static readonly TestStaticDataProvider StaticDataProvider =
-        new((1, 1m), (5, 1m));
+        new((1, 1), (5, 1));
 
     private const string KalmanBasicJson = """
         {
@@ -21,21 +20,6 @@ public class AlgoMetadataLoaderTests
             "ExitThreshold": 0.5,
             "MaxLots": 10,
             "WarmupTicks": 50
-          }
-        }
-        """;
-
-    private const string KalmanMidPriceJson = """
-        {
-          "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
-          "assetX": 1,
-          "assetY": 5,
-          "algoType": "KalmanMidPriceAlgo",
-          "algoParams": {
-            "LotSizeX": 1,
-            "LotSizeY": 100,
-            "InitialBeta": 1.0,
-            "InitialErrorCovariance": 1.0
           }
         }
         """;
@@ -157,16 +141,6 @@ public class AlgoMetadataLoaderTests
         var strategy = AlgoFactory.Create(metadata, StaticDataProvider);
 
         Assert.That(strategy, Is.InstanceOf<KalmanFilterBasicStrategy>());
-    }
-
-    [Test]
-    public void CreateStrategy_KalmanMidPrice_ReturnsExpectedType()
-    {
-        var metadata = AlgoMetadataLoader.ParseJson(KalmanMidPriceJson);
-
-        var strategy = AlgoFactory.Create(metadata, StaticDataProvider);
-
-        Assert.That(strategy, Is.InstanceOf<KalmanMidPriceAlgo>());
     }
 
     [Test]

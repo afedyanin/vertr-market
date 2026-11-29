@@ -88,7 +88,7 @@ public class KalmanFilterBasicStrategyTests
         // Act
         var algo = AlgoFactory.Create(
             metadata,
-            new TestStaticDataProvider((AssetX, 1m), (AssetY, 1m)));
+            new TestStaticDataProvider((AssetX, 1), (AssetY, 1)));
 
         // Assert
         Assert.That(algo, Is.InstanceOf<KalmanFilterBasicStrategy>());

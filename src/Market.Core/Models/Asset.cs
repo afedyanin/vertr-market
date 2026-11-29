@@ -10,7 +10,7 @@ public record class Asset
     public string? Name { get; init; }
     public string? Currency { get; init; }
     public DateTime? ExpDate { get; init; }
-    public decimal LotSize { get; init; }
+    public int LotSize { get; init; }
     public decimal? MinPriceIncrement { get; init; }
     public decimal? MinPriceIncrementAmount { get; init; }
     public decimal? BasicAssetSize { get; init; }

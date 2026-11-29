@@ -6,8 +6,6 @@ namespace Market.Infrastructure;
 
 public class PairTradingStrategyWrapper
 {
-    private readonly ushort _assetX;
-    private readonly ushort _assetY;
     private readonly IPairTradingAlgo _algo;
     private readonly ChannelReader<OrderBookDepth> _reader;
     private readonly ChannelWriter<PairTradingSignal> _writer;
@@ -19,8 +17,6 @@ public class PairTradingStrategyWrapper
         ChannelWriter<PairTradingSignal> signalsChannelWriter,
         ILoggerFactory loggerFactory)
     {
-        _assetX = algo.AssetX;
-        _assetY = algo.AssetY;
         _algo = algo;
         _reader = orderBooksChannelReader;
         _writer = signalsChannelWriter;
@@ -29,7 +25,7 @@ public class PairTradingStrategyWrapper
 
     public async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation($"Order Book Pair Trading Strategy wrapper started. AssetX={_assetX} AssetY={_assetY}");
+        _logger.LogInformation($"Order Book Pair Trading Strategy wrapper started. AssetX={_algo.AssetX.Id} AssetY={_algo.AssetY.Id}");
 
         try
         {
@@ -37,8 +33,8 @@ public class PairTradingStrategyWrapper
             {
                 while (_reader.TryRead(out var orderBook))
                 {
-                    if (orderBook.AssetId != _assetX &&
-                        orderBook.AssetId != _assetY)
+                    if (orderBook.AssetId != _algo.AssetX.Id &&
+                        orderBook.AssetId != _algo.AssetY.Id)
                     {
                         continue;
                     }

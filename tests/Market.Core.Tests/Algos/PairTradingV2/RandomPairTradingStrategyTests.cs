@@ -36,7 +36,7 @@ public class RandomPairTradingStrategyTests
 
         var algo = AlgoFactory.Create(
             metadata,
-            new TestStaticDataProvider((AssetX, 1m), (AssetY, 1m)));
+            new TestStaticDataProvider((AssetX, 1), (AssetY, 1)));
 
         Assert.That(algo, Is.InstanceOf<RandomPairTradingStrategy>());
     }

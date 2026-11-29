@@ -1,4 +1,5 @@
-﻿using Market.Core.Models;
+﻿using System.Diagnostics;
+using Market.Core.Models;
 using Market.Core.Repositories;
 
 namespace Market.Infrastructure;
@@ -126,12 +127,9 @@ public sealed class BacktestOrderExecution
     {
         ArgumentNullException.ThrowIfNull(signal);
 
-        var lotSizeX = _staticDataProvider.GetLotSize(signal.BookX.AssetId);
-        var lotSizeY = _staticDataProvider.GetLotSize(signal.BookY.AssetId);
-
         var trades = new List<MyTrade>();
-        FillLeg(signal.StrategyId, signal.XQtyLots, lotSizeX, signal.BookX, trades);
-        FillLeg(signal.StrategyId, signal.YQtyLots, lotSizeY, signal.BookY, trades);
+        FillLeg(signal.StrategyId, signal.XQtyLots, signal.BookX, trades);
+        FillLeg(signal.StrategyId, signal.YQtyLots, signal.BookY, trades);
 
         return [.. trades];
     }
@@ -139,7 +137,6 @@ public sealed class BacktestOrderExecution
     private void FillLeg(
         Guid strategyId,
         int qtyLots,
-        decimal lotSize,
         OrderBookDepth book,
         List<MyTrade> trades)
     {
@@ -156,6 +153,9 @@ public sealed class BacktestOrderExecution
         {
             return;
         }
+
+        var asset = _staticDataProvider.GetByAssetId(book.AssetId);
+        Trace.Assert(asset is not null);
 
         var remainingLots = Math.Abs((decimal)qtyLots);
         var orderId = BuildOrderId(strategyId, book, direction);
@@ -192,7 +192,7 @@ public sealed class BacktestOrderExecution
                     : fillLots;
 
                 // A signal is sized in lots, while a real trade is reported in pieces.
-                var signedQty = direction * chunkLots * lotSize;
+                var signedQty = direction * chunkLots * asset.LotSize;
 
                 trades.Add(new MyTrade
                 {

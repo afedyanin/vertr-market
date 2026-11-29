@@ -8,7 +8,7 @@ public class BacktestOrderExecutionTests
     private const ushort AssetY = 2;
 
     private static readonly TestStaticDataProvider DefaultProvider =
-        new((AssetX, 1m), (AssetY, 1m));
+        new((AssetX, 1), (AssetY, 1));
 
     [Test]
     public void Execute_BuyWalksAskLevels()
@@ -34,7 +34,7 @@ public class BacktestOrderExecutionTests
     {
         // Arrange: signals are sized in lots, trades must be reported in pieces.
         var execution = new BacktestOrderExecution(
-            new TestStaticDataProvider((AssetX, 10m), (AssetY, 100m)),
+            new TestStaticDataProvider((AssetX, 10), (AssetY, 100)),
             new BacktestExecutionOptions());
         var signal = CreateSignal(
             xQtyLots: 3,
@@ -58,7 +58,7 @@ public class BacktestOrderExecutionTests
     {
         // Arrange: 1 lot of 10 pieces at 100 costs 1000; 0.1% commission is 1.
         var execution = new BacktestOrderExecution(
-            new TestStaticDataProvider((AssetX, 10m), (AssetY, 1m)),
+            new TestStaticDataProvider((AssetX, 10), (AssetY, 1)),
             new BacktestExecutionOptions
             {
                 CommissionPercent = 0.1,
@@ -88,10 +88,10 @@ public class BacktestOrderExecutionTests
         const ushort otherAssetY = 4;
 
         var execution = new BacktestOrderExecution(new TestStaticDataProvider(
-            (AssetX, 10m),
-            (AssetY, 100m),
-            (otherAssetX, 2m),
-            (otherAssetY, 7m)));
+            (AssetX, 10),
+            (AssetY, 100),
+            (otherAssetX, 2),
+            (otherAssetY, 7)));
 
         // Act
         var first = execution.Execute(CreateSignal(
@@ -416,7 +416,7 @@ public class BacktestOrderExecutionTests
     {
         // Arrange
         var execution = new BacktestOrderExecution(
-            new TestStaticDataProvider((AssetY, 1m)));
+            new TestStaticDataProvider((AssetY, 1)));
         var signal = CreateSignal(xQtyLots: 1, yQtyLots: 0);
 
         // Act & Assert
@@ -426,12 +426,11 @@ public class BacktestOrderExecutionTests
 
     [TestCase(0)]
     [TestCase(-1)]
-    [TestCase(1.5)]
-    public void Execute_InvalidLotSize_Throws(double lotSize)
+    public void Execute_InvalidLotSize_Throws(int lotSize)
     {
         // Arrange
         var execution = new BacktestOrderExecution(
-            new TestStaticDataProvider((AssetX, (decimal)lotSize), (AssetY, 1m)));
+            new TestStaticDataProvider((AssetX, lotSize), (AssetY, 1)));
         var signal = CreateSignal(xQtyLots: 1, yQtyLots: 0);
 
         // Act & Assert
