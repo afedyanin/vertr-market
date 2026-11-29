@@ -209,9 +209,8 @@ public class RandomPairTradingStrategyTests
         var entry = strategy.ProcessBook(CreateBook(time, AssetY, 150.0));
         Assert.That(entry, Is.Not.Null);
 
-        // Fewer lots were actually executed than the signal requested.
-        // TODO: Fix it
-        //strategy.ReconcilePosition(xQtyLots: 3, yQtyLots: -2);
+        // Fewer pieces were actually executed than the signal requested.
+        strategy.ReconcilePosition(xQty: 3, yQty: -2);
 
         PairTradingSignal? exit = null;
         for (var i = 0; i < (int)maxHoldingSeconds; i++)

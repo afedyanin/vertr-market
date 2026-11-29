@@ -16,9 +16,17 @@ namespace Market.Infrastructure;
 /// <para>
 /// The order is executed as a market order across the order book levels: a buy
 /// goes through <see cref="OrderBookDepth.Asks"/>, a sell through
-/// <see cref="OrderBookDepth.Bids"/>. If the order book has insufficient
-/// liquidity, the order is filled partially. A large order can be split into
-/// several trades (see <see cref="BacktestExecutionOptions.MaxTradeLots"/>).
+/// <see cref="OrderBookDepth.Bids"/>. Level sizes are expressed in lots, as in
+/// the T-Invest order book. If the order book has insufficient liquidity, the
+/// order is filled partially. A large order can be split into several trades
+/// (see <see cref="BacktestExecutionOptions.MaxTradeLots"/>).
+/// </para>
+/// <para>
+/// Executed <see cref="MyTrade.Qty"/> values are reported in pieces (units of
+/// the underlying asset), matching the real execution engine: T-Invest reports
+/// filled trades in pieces. The lot sizes of both legs are taken from
+/// <see cref="BacktestExecutionOptions.LotSizeX"/> and
+/// <see cref="BacktestExecutionOptions.LotSizeY"/>.
 /// </para>
 /// <para>
 /// Slippage is included in the trade price, while commission goes into the
@@ -72,6 +80,22 @@ public sealed class BacktestOrderExecution
                 $"{nameof(options.MaxTradeLots)} must be non-negative.");
         }
 
+        if (options.LotSizeX < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                options.LotSizeX,
+                $"{nameof(options.LotSizeX)} must be positive.");
+        }
+
+        if (options.LotSizeY < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                options.LotSizeY,
+                $"{nameof(options.LotSizeY)} must be positive.");
+        }
+
         if (!double.IsFinite(options.MaxLevelParticipation)
             || options.MaxLevelParticipation <= 0.0
             || options.MaxLevelParticipation > 1.0)
@@ -103,13 +127,18 @@ public sealed class BacktestOrderExecution
         ArgumentNullException.ThrowIfNull(signal);
 
         var trades = new List<MyTrade>();
-        FillLeg(signal.StrategyId, signal.XQtyLots, signal.BookX, trades);
-        FillLeg(signal.StrategyId, signal.YQtyLots, signal.BookY, trades);
+        FillLeg(signal.StrategyId, signal.XQtyLots, _options.LotSizeX, signal.BookX, trades);
+        FillLeg(signal.StrategyId, signal.YQtyLots, _options.LotSizeY, signal.BookY, trades);
 
         return [.. trades];
     }
 
-    private void FillLeg(Guid strategyId, int qtyLots, OrderBookDepth book, List<MyTrade> trades)
+    private void FillLeg(
+        Guid strategyId,
+        int qtyLots,
+        int lotSize,
+        OrderBookDepth book,
+        List<MyTrade> trades)
     {
         if (qtyLots == 0 || book is null)
         {
@@ -158,7 +187,9 @@ public sealed class BacktestOrderExecution
                 var chunkLots = _options.MaxTradeLots > 0
                     ? Math.Min(fillLots, _options.MaxTradeLots)
                     : fillLots;
-                var signedLots = direction * chunkLots;
+
+                // A signal is sized in lots, while a real trade is reported in pieces.
+                var signedQty = direction * chunkLots * lotSize;
 
                 trades.Add(new MyTrade
                 {
@@ -167,10 +198,10 @@ public sealed class BacktestOrderExecution
                     TradeId = $"{orderId}-{tradeIndex}",
                     AssetId = book.AssetId,
                     Timestamp = book.Timestamp,
-                    Qty = signedLots,
+                    Qty = signedQty,
                     Price = price,
                     // Commission is taken from the actual volume at the execution price.
-                    Commission = Math.Abs(signedLots) * price * _commissionRate,
+                    Commission = Math.Abs(signedQty) * price * _commissionRate,
                 });
 
                 fillLots -= chunkLots;
@@ -230,4 +261,16 @@ public sealed record BacktestExecutionOptions
     /// execution due to competition for liquidity.
     /// </summary>
     public double MaxLevelParticipation { get; init; } = 1.0;
+
+    /// <summary>
+    /// Lot size of the X leg in pieces. Signals are sized in lots, but executed
+    /// trades must be reported in pieces, as in the real execution engine.
+    /// </summary>
+    public int LotSizeX { get; init; } = 1;
+
+    /// <summary>
+    /// Lot size of the Y leg in pieces. Signals are sized in lots, but executed
+    /// trades must be reported in pieces, as in the real execution engine.
+    /// </summary>
+    public int LotSizeY { get; init; } = 1;
 }

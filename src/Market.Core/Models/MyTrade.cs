@@ -8,7 +8,13 @@ public record MyTrade
     public string? TradeId { get; init; }
     public ushort AssetId { get; init; }
     public DateTime Timestamp { get; init; }
+
+    /// <summary>
+    /// Executed quantity in pieces (units of the underlying asset): positive for
+    /// a buy, negative for a sell. Not expressed in lots.
+    /// </summary>
     public decimal Qty { get; init; }
+
     public decimal Price { get; init; }
 
     /// <summary>

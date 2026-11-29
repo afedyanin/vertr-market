@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Frozen;
+using System.Text.Json;
 using Market.Core.Models;
 using Market.Core.Repositories;
 
@@ -8,9 +9,9 @@ internal sealed class JsonStaticDataProvider : IStaticDataProvider
 {
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly Dictionary<ushort, Asset> _assetsById = [];
-    private readonly Dictionary<string, Asset> _assetsByExternalId = [];
-    private readonly Dictionary<string, Asset> _assetsByTicker = [];
+    private FrozenDictionary<ushort, Asset>? _assetsById;
+    private FrozenDictionary<string, Asset>? _assetsByExternalId;
+    private FrozenDictionary<string, Asset>? _assetsByTicker;
 
     public async Task LoadFrom(string relativeDirectory, bool recursive = false, CancellationToken cancellationToken = default)
     {
@@ -32,37 +33,49 @@ internal sealed class JsonStaticDataProvider : IStaticDataProvider
             assets.AddRange(items);
         }
 
+        var assetsById = new Dictionary<ushort, Asset>();
+        var assetsByExternalId = new Dictionary<string, Asset>();
+        var assetsByTicker = new Dictionary<string, Asset>();
+
         foreach (var asset in assets)
         {
-            _assetsById[asset.Id] = asset;
+            assetsById[asset.Id] = asset;
 
             if (!string.IsNullOrEmpty(asset.ExternalId))
             {
-                _assetsByExternalId[asset.ExternalId] = asset;
+                assetsByExternalId[asset.ExternalId] = asset;
             }
 
             var tickerKey = IStaticDataProvider.ComposeTicker(asset.ClassCode, asset.Ticker);
-            _assetsByTicker[tickerKey] = asset;
+            assetsByTicker[tickerKey] = asset;
         }
+
+        _assetsById = assetsById.ToFrozenDictionary();
+        _assetsByExternalId = assetsByExternalId.ToFrozenDictionary();
+        _assetsByTicker = assetsByTicker.ToFrozenDictionary();
     }
+
     public Asset[] GetAll()
-        => [.. _assetsById.Values];
+        => _assetsById?.Values.ToArray() ?? [];
 
     public Asset? GetByAssetId(ushort assetId)
     {
-        _assetsById.TryGetValue(assetId, out var asset);
+        Asset? asset = null;
+        _assetsById?.TryGetValue(assetId, out asset);
         return asset;
     }
 
     public Asset? GetByExternalId(string externalId)
     {
-        _assetsByExternalId.TryGetValue(externalId, out var asset);
+        Asset? asset = null;
+        _assetsByExternalId?.TryGetValue(externalId, out asset);
         return asset;
     }
 
     public Asset? GetByTicker(string tickerWithClassCode)
     {
-        _assetsByTicker.TryGetValue(tickerWithClassCode, out var asset);
+        Asset? asset = null;
+        _assetsByTicker?.TryGetValue(tickerWithClassCode, out asset);
         return asset;
     }
 

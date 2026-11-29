@@ -98,6 +98,8 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
     /// Call it after orders are filled/rejected so that the exit is sized
     /// from the real volume rather than from the strategy's intent.
     /// </summary>
+    /// <param name="xQty">Actual position in asset X, in pieces.</param>
+    /// <param name="yQty">Actual position in asset Y, in pieces.</param>
     public void ReconcilePosition(decimal xQty, decimal yQty)
     {
         lock (_sync)

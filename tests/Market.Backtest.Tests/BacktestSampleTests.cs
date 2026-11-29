@@ -14,7 +14,11 @@ public class BacktestSampleTests
         var algoMetadata = AlgoMetadataLoader.Load(strategyFilePath);
         var strategy = AlgoFactory.Create(algoMetadata);
 
-        var options = new BacktestExecutionOptions();
+        var options = new BacktestExecutionOptions
+        {
+            LotSizeX = (int)algoMetadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeX, 1.0),
+            LotSizeY = (int)algoMetadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeY, 1.0),
+        };
         var execution = new BacktestOrderExecution(options);
         var portfolio = new Portfolio { StrategyId = strategy.StrategyId };
 

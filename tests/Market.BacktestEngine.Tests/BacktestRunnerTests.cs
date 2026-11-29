@@ -163,6 +163,8 @@ public class BacktestRunnerTests
                 [AlgoMetadata.Keys.ExitIntensityPerMinute] = 60_000.0,
                 [AlgoMetadata.Keys.MaxLots] = 3,
                 [AlgoMetadata.Keys.RandomSeed] = 42,
+                [AlgoMetadata.Keys.LotSizeX] = 2,
+                [AlgoMetadata.Keys.LotSizeY] = 5,
             },
         });
 
@@ -179,7 +181,11 @@ public class BacktestRunnerTests
             new BacktestRequest(
                 strategy,
                 AsAsync(books),
-                new BacktestExecutionOptions()));
+                new BacktestExecutionOptions
+                {
+                    LotSizeX = 2,
+                    LotSizeY = 5,
+                }));
 
         // Assert
         Assert.Multiple(() =>
@@ -188,6 +194,14 @@ public class BacktestRunnerTests
             Assert.That(result.TradeCount, Is.GreaterThan(0));
             Assert.That(result.Portfolio.Trades.Any(trade => trade.Qty > 0), Is.True);
             Assert.That(result.Portfolio.Trades.Any(trade => trade.Qty < 0), Is.True);
+            Assert.That(result.Portfolio.Trades
+                .Where(trade => trade.AssetId == AssetX)
+                .All(trade => trade.Qty % 2m == 0m), Is.True,
+                "X trades must be reported in pieces and be multiples of the X lot size");
+            Assert.That(result.Portfolio.Trades
+                .Where(trade => trade.AssetId == AssetY)
+                .All(trade => trade.Qty % 5m == 0m), Is.True,
+                "Y trades must be reported in pieces and be multiples of the Y lot size");
             Assert.That(result.Portfolio.Positions.Select(position => position.Quantity), Is.All.Zero);
             Assert.That(strategy.HasOpenPosition, Is.False);
         });

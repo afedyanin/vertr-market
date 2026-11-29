@@ -231,11 +231,57 @@ public class KalmanFilterBasicStrategyTests
         var entry = strategy.ProcessBook(CreateBook(time, AssetY, 156.0, 156.0));
         Assert.That(entry, Is.Not.Null);
 
-        // Fewer lots were actually executed than the signal requested
-        // TODO: Fix it
-        // strategy.ReconcilePosition(xQtyLots: 3, yQtyLots: -2);
+        // Fewer pieces were actually executed than the signal requested.
+        strategy.ReconcilePosition(xQty: 3, yQty: -2);
 
         // Act: wait for the time stop to trigger
+        PairTradingSignal? exit = null;
+        for (var i = 1; i <= (int)maxHoldingSeconds; i++)
+        {
+            time = time.AddSeconds(1);
+            _ = strategy.ProcessBook(CreateBook(time, AssetX, 100.0, 100.0));
+            exit = strategy.ProcessBook(CreateBook(time, AssetY, 150.0, 150.0));
+        }
+
+        // Assert
+        Assert.That(exit, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(exit!.XQtyLots, Is.EqualTo(-3));
+            Assert.That(exit.YQtyLots, Is.EqualTo(2));
+            Assert.That(strategy.HasOpenPosition, Is.False);
+        });
+    }
+
+    [Test]
+    public void ReconcilePosition_ConvertsPiecesToLots()
+    {
+        // Arrange: the portfolio reports pieces, while signals are sized in lots.
+        const int spikeStep = 200;
+        const double maxHoldingSeconds = 5.0;
+        var strategy = CreateStrategy(
+            entryThreshold: 1.0,
+            exitThreshold: 0.0,
+            lotSizeX: 10,
+            lotSizeY: 100,
+            warmupTicks: 0,
+            maxHoldingSeconds: maxHoldingSeconds);
+
+        var time = StartTime;
+        for (var i = 0; i < spikeStep; i++)
+        {
+            _ = strategy.ProcessBook(CreateBook(time, AssetX, 100.0, 100.0));
+            _ = strategy.ProcessBook(CreateBook(time, AssetY, 150.0, 150.0));
+            time = time.AddSeconds(1);
+        }
+
+        _ = strategy.ProcessBook(CreateBook(time, AssetX, 100.0, 100.0));
+        Assert.That(strategy.ProcessBook(CreateBook(time, AssetY, 156.0, 156.0)), Is.Not.Null);
+
+        // 30 pieces of X and -200 pieces of Y equal 3 and -2 lots.
+        strategy.ReconcilePosition(xQty: 30m, yQty: -200m);
+
+        // Act: wait for the time stop to trigger.
         PairTradingSignal? exit = null;
         for (var i = 1; i <= (int)maxHoldingSeconds; i++)
         {

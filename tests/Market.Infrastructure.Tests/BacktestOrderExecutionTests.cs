@@ -27,6 +27,58 @@ public class BacktestOrderExecutionTests
     }
 
     [Test]
+    public void Execute_ReportsTradesInPieces_UsingConfiguredLotSizes()
+    {
+        // Arrange: signals are sized in lots, trades must be reported in pieces.
+        var execution = new BacktestOrderExecution(new BacktestExecutionOptions
+        {
+            LotSizeX = 10,
+            LotSizeY = 100,
+        });
+        var signal = CreateSignal(
+            xQtyLots: 3,
+            yQtyLots: -2,
+            bookX: Book(AssetX, bids: [(99, 10)], asks: [(100, 10)]),
+            bookY: Book(AssetY, bids: [(200, 10)], asks: [(201, 10)]));
+
+        // Act
+        var trades = execution.Execute(signal);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(trades.Single(trade => trade.AssetId == AssetX).Qty, Is.EqualTo(30m));
+            Assert.That(trades.Single(trade => trade.AssetId == AssetY).Qty, Is.EqualTo(-200m));
+        });
+    }
+
+    [Test]
+    public void Execute_CommissionIsCalculatedFromPieceVolume()
+    {
+        // Arrange: 1 lot of 10 pieces at 100 costs 1000; 0.1% commission is 1.
+        var execution = new BacktestOrderExecution(new BacktestExecutionOptions
+        {
+            CommissionPercent = 0.1,
+            LotSizeX = 10,
+        });
+        var signal = CreateSignal(
+            xQtyLots: 1,
+            yQtyLots: 0,
+            bookX: Book(AssetX, bids: [(99, 10)], asks: [(100, 10)]));
+
+        // Act
+        var trades = execution.Execute(signal);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(trades, Has.Length.EqualTo(1));
+            Assert.That(trades[0].Qty, Is.EqualTo(10m));
+            Assert.That(trades[0].Commission, Is.EqualTo(1m));
+        });
+    }
+
+    [Test]
     public void Execute_SellWalksBidLevels()
     {
         // Arrange
@@ -304,6 +356,12 @@ public class BacktestOrderExecutionTests
 
             Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
                 new BacktestExecutionOptions { MaxLevelParticipation = 1.01 }));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
+                new BacktestExecutionOptions { LotSizeX = 0 }));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
+                new BacktestExecutionOptions { LotSizeY = 0 }));
 
             Assert.Throws<ArgumentNullException>(() => _ = new BacktestOrderExecution(null!));
         });

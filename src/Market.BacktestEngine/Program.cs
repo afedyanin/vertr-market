@@ -1,5 +1,6 @@
 ﻿using Market.Core.Algos;
 using Market.Core.FileStore;
+using Market.Core.Models;
 using Market.Infrastructure;
 
 namespace Market.BacktestEngine;
@@ -39,6 +40,8 @@ internal static class Program
             {
                 SlippagePercent = arguments.SlippagePercent,
                 CommissionPercent = arguments.CommissionPercent,
+                LotSizeX = (int)metadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeX, 1.0),
+                LotSizeY = (int)metadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeY, 1.0),
             };
 
             await Console.Out.WriteLineAsync(

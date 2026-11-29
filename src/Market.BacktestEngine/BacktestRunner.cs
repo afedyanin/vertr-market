@@ -8,9 +8,10 @@ namespace Market.BacktestEngine;
 /// </summary>
 /// <remarks>
 /// Mirrors the approach used in <c>KalmanFilterBasicStrategyTestsBack</c>:
-/// signals are executed through <see cref="BacktestOrderExecution"/>, the actual
-/// position is returned to the strategy through <see cref="IPositionReconcilable"/>,
-/// and at the end open positions are closed at the last usable order book.
+/// signals are sized in lots, executed trades and portfolio positions are in
+/// pieces, and the actual position is returned to the strategy through
+/// <see cref="IPositionReconcilable"/>. At the end, open positions are closed
+/// at the last usable order book.
 /// </remarks>
 public static class BacktestRunner
 {
@@ -86,8 +87,8 @@ public static class BacktestRunner
         OrderBookDepth? lastBookX,
         OrderBookDepth? lastBookY)
     {
-        var xQtyLots = -ToLots(portfolio.Get(algo.AssetX)?.Quantity ?? 0m);
-        var yQtyLots = -ToLots(portfolio.Get(algo.AssetY)?.Quantity ?? 0m);
+        var xQtyLots = -ToLots(portfolio.Get(algo.AssetX)?.Quantity ?? 0m, options.LotSizeX);
+        var yQtyLots = -ToLots(portfolio.Get(algo.AssetY)?.Quantity ?? 0m, options.LotSizeY);
 
         if (xQtyLots == 0 && yQtyLots == 0)
         {
@@ -107,6 +108,8 @@ public static class BacktestRunner
             SlippagePercent = options.SlippagePercent,
             CommissionPercent = options.CommissionPercent,
             MaxTradeLots = options.MaxTradeLots,
+            LotSizeX = options.LotSizeX,
+            LotSizeY = options.LotSizeY,
         };
 
         var liquidation = new PairTradingSignal
@@ -155,13 +158,14 @@ public static class BacktestRunner
             return;
         }
 
+        // Portfolio quantities are stored in pieces; ReconcilePosition expects pieces too.
         reconcilable.ReconcilePosition(
-            ToLots(portfolio.Get(algo.AssetX)?.Quantity ?? 0m),
-            ToLots(portfolio.Get(algo.AssetY)?.Quantity ?? 0m));
+            portfolio.Get(algo.AssetX)?.Quantity ?? 0m,
+            portfolio.Get(algo.AssetY)?.Quantity ?? 0m);
     }
 
-    private static int ToLots(decimal quantity)
-        => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
+    private static int ToLots(decimal pieces, int lotSize)
+        => decimal.ToInt32(decimal.Round(pieces / lotSize, 0, MidpointRounding.ToZero));
 
     private static bool IsUsable(OrderBookDepth book)
         => book.IsValid && book.BestBid is > 0 && book.BestAsk is > 0;

@@ -9,7 +9,7 @@ public class PositionReconcilerTests
     private const ushort AssetY = 2;
 
     [Test]
-    public void TryReconcile_AppliesAbsolutePortfolioQuantitiesInLots()
+    public void TryReconcile_AppliesAbsolutePortfolioQuantitiesInPieces()
     {
         // Arrange
         var strategyId = Guid.NewGuid();
@@ -29,8 +29,8 @@ public class PositionReconcilerTests
         {
             Assert.That(reconciled, Is.True);
             Assert.That(algo.CallCount, Is.EqualTo(1));
-            Assert.That(algo.LastXQtyLots, Is.EqualTo(3));
-            Assert.That(algo.LastYQtyLots, Is.EqualTo(-3));
+            Assert.That(algo.LastXQty, Is.EqualTo(3));
+            Assert.That(algo.LastYQty, Is.EqualTo(-3));
         });
     }
 
@@ -49,8 +49,8 @@ public class PositionReconcilerTests
         Assert.Multiple(() =>
         {
             Assert.That(reconciled, Is.True);
-            Assert.That(algo.LastXQtyLots, Is.Zero);
-            Assert.That(algo.LastYQtyLots, Is.Zero);
+            Assert.That(algo.LastXQty, Is.Zero);
+            Assert.That(algo.LastYQty, Is.Zero);
         });
     }
 
@@ -119,16 +119,16 @@ public class PositionReconcilerTests
         public ushort AssetY => PositionReconcilerTests.AssetY;
 
         public int CallCount { get; private set; }
-        public decimal LastXQtyLots { get; private set; }
-        public decimal LastYQtyLots { get; private set; }
+        public decimal LastXQty { get; private set; }
+        public decimal LastYQty { get; private set; }
 
         public PairTradingSignal? ProcessBook(OrderBookDepth book) => null;
 
-        public void ReconcilePosition(decimal xQtyLots, decimal yQtyLots)
+        public void ReconcilePosition(decimal xQty, decimal yQty)
         {
             CallCount++;
-            LastXQtyLots = xQtyLots;
-            LastYQtyLots = yQtyLots;
+            LastXQty = xQty;
+            LastYQty = yQty;
         }
     }
 

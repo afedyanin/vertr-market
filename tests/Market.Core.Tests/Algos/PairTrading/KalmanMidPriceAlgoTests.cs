@@ -100,7 +100,11 @@ public class KalmanMidPriceAlgoTests
 
         try
         {
-            var orderExec = new BacktestOrderExecution();
+            var orderExec = new BacktestOrderExecution(new BacktestExecutionOptions
+            {
+                LotSizeX = 1,
+                LotSizeY = 100,
+            });
             var portfolioManager = new PortfolioRepository();
             var algo = CreateAlgo();
 

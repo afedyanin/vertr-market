@@ -10,7 +10,7 @@ namespace Market.Infrastructure;
 /// <remarks>
 /// The execution stream applies trades to <see cref="Portfolio"/>, then
 /// calls <see cref="TryReconcile"/>. The strategy receives absolute volumes
-/// in lots and no longer calculates the position from its own intentions.
+/// in pieces and no longer calculates the position from its own intentions.
 /// </remarks>
 public sealed class PositionReconciler
 {
@@ -44,26 +44,22 @@ public sealed class PositionReconciler
             return false;
         }
 
-        var xQtyLots = ToLots(portfolio.Get(algo.AssetX)?.Quantity ?? 0m);
-        var yQtyLots = ToLots(portfolio.Get(algo.AssetY)?.Quantity ?? 0m);
+        var xQty = portfolio.Get(algo.AssetX)?.Quantity ?? 0m;
+        var yQty = portfolio.Get(algo.AssetY)?.Quantity ?? 0m;
 
-        reconcilable.ReconcilePosition(xQtyLots, yQtyLots);
+        reconcilable.ReconcilePosition(xQty, yQty);
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
             _logger.LogDebug(
-                "Position reconciled. StrategyId={StrategyId} AssetX={AssetX} XQtyLots={XQtyLots} AssetY={AssetY} YQtyLots={YQtyLots}",
+                "Position reconciled. StrategyId={StrategyId} AssetX={AssetX} XQty={XQty} AssetY={AssetY} YQty={YQty}",
                 portfolio.StrategyId,
                 algo.AssetX,
-                xQtyLots,
+                xQty,
                 algo.AssetY,
-                yQtyLots);
+                yQty);
         }
 
         return true;
     }
-
-    // The portfolio volume accumulates from whole lots but is stored as decimal.
-    // Rounding protects against accumulated fractional parts.
-    private static int ToLots(decimal quantity) => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
 }

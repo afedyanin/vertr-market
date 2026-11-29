@@ -100,6 +100,11 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
         }
     }
 
+    /// <summary>
+    /// Reconciles the internal position with the actual portfolio position.
+    /// </summary>
+    /// <param name="xQty">Actual position in asset X, in pieces.</param>
+    /// <param name="yQty">Actual position in asset Y, in pieces.</param>
     public void ReconcilePosition(decimal xQty, decimal yQty)
     {
         lock (_sync)

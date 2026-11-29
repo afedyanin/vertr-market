@@ -227,6 +227,7 @@ public class KalmanFilterBasicStrategyTestsBack
             strategy,
             portfolio,
             liquidationExecution,
+            options,
             lastValidBookX,
             lastValidBookY);
 
@@ -252,11 +253,12 @@ public class KalmanFilterBasicStrategyTestsBack
         KalmanFilterBasicStrategy strategy,
         Portfolio portfolio,
         BacktestOrderExecution execution,
+        BacktestExecutionOptions options,
         OrderBookDepth? lastBookX,
         OrderBookDepth? lastBookY)
     {
-        var xQtyLots = -ToLots(portfolio.Get(AssetX)?.Quantity ?? 0m);
-        var yQtyLots = -ToLots(portfolio.Get(AssetY)?.Quantity ?? 0m);
+        var xQtyLots = -ToLots(portfolio.Get(AssetX)?.Quantity ?? 0m, options.LotSizeX);
+        var yQtyLots = -ToLots(portfolio.Get(AssetY)?.Quantity ?? 0m, options.LotSizeY);
 
         if (xQtyLots == 0 && yQtyLots == 0)
         {
@@ -318,8 +320,8 @@ public class KalmanFilterBasicStrategyTestsBack
             portfolio.Get(AssetY)?.Quantity ?? 0m);
     }
 
-    private static int ToLots(decimal quantity)
-        => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
+    private static int ToLots(decimal pieces, int lotSize)
+        => decimal.ToInt32(decimal.Round(pieces / lotSize, 0, MidpointRounding.ToZero));
 
     private static void AssertCompleted(BacktestResult result)
     {
