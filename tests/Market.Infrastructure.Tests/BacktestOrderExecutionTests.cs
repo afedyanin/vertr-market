@@ -7,11 +7,14 @@ public class BacktestOrderExecutionTests
     private const ushort AssetX = 1;
     private const ushort AssetY = 2;
 
+    private static readonly TestStaticDataProvider DefaultProvider =
+        new((AssetX, 1m), (AssetY, 1m));
+
     [Test]
     public void Execute_BuyWalksAskLevels()
     {
         // Arrange
-        var execution = new BacktestOrderExecution();
+        var execution = new BacktestOrderExecution(DefaultProvider);
         var signal = CreateSignal(
             xQtyLots: 3,
             yQtyLots: 0,
@@ -27,14 +30,12 @@ public class BacktestOrderExecutionTests
     }
 
     [Test]
-    public void Execute_ReportsTradesInPieces_UsingConfiguredLotSizes()
+    public void Execute_ReportsTradesInPieces_UsingProviderLotSizes()
     {
         // Arrange: signals are sized in lots, trades must be reported in pieces.
-        var execution = new BacktestOrderExecution(new BacktestExecutionOptions
-        {
-            LotSizeX = 10,
-            LotSizeY = 100,
-        });
+        var execution = new BacktestOrderExecution(
+            new TestStaticDataProvider((AssetX, 10m), (AssetY, 100m)),
+            new BacktestExecutionOptions());
         var signal = CreateSignal(
             xQtyLots: 3,
             yQtyLots: -2,
@@ -56,11 +57,12 @@ public class BacktestOrderExecutionTests
     public void Execute_CommissionIsCalculatedFromPieceVolume()
     {
         // Arrange: 1 lot of 10 pieces at 100 costs 1000; 0.1% commission is 1.
-        var execution = new BacktestOrderExecution(new BacktestExecutionOptions
-        {
-            CommissionPercent = 0.1,
-            LotSizeX = 10,
-        });
+        var execution = new BacktestOrderExecution(
+            new TestStaticDataProvider((AssetX, 10m), (AssetY, 1m)),
+            new BacktestExecutionOptions
+            {
+                CommissionPercent = 0.1,
+            });
         var signal = CreateSignal(
             xQtyLots: 1,
             yQtyLots: 0,
@@ -79,10 +81,46 @@ public class BacktestOrderExecutionTests
     }
 
     [Test]
+    public void Execute_DifferentSignals_ResolvesLotSizesPerSignal()
+    {
+        // Arrange: one emulator serves strategies trading different instruments.
+        const ushort otherAssetX = 3;
+        const ushort otherAssetY = 4;
+
+        var execution = new BacktestOrderExecution(new TestStaticDataProvider(
+            (AssetX, 10m),
+            (AssetY, 100m),
+            (otherAssetX, 2m),
+            (otherAssetY, 7m)));
+
+        // Act
+        var first = execution.Execute(CreateSignal(
+            xQtyLots: 1,
+            yQtyLots: -1,
+            bookX: Book(AssetX, bids: [(99, 10)], asks: [(100, 10)]),
+            bookY: Book(AssetY, bids: [(200, 10)], asks: [(201, 10)])));
+
+        var second = execution.Execute(CreateSignal(
+            xQtyLots: 1,
+            yQtyLots: -1,
+            bookX: Book(otherAssetX, bids: [(9, 10)], asks: [(10, 10)]),
+            bookY: Book(otherAssetY, bids: [(20, 10)], asks: [(21, 10)])));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Single(trade => trade.AssetId == AssetX).Qty, Is.EqualTo(10m));
+            Assert.That(first.Single(trade => trade.AssetId == AssetY).Qty, Is.EqualTo(-100m));
+            Assert.That(second.Single(trade => trade.AssetId == otherAssetX).Qty, Is.EqualTo(2m));
+            Assert.That(second.Single(trade => trade.AssetId == otherAssetY).Qty, Is.EqualTo(-7m));
+        });
+    }
+
+    [Test]
     public void Execute_SellWalksBidLevels()
     {
         // Arrange
-        var execution = new BacktestOrderExecution();
+        var execution = new BacktestOrderExecution(DefaultProvider);
         var signal = CreateSignal(
             xQtyLots: 0,
             yQtyLots: -2,
@@ -101,7 +139,7 @@ public class BacktestOrderExecutionTests
     public void Execute_SlippageWorsensBuyAndSellPrices()
     {
         // Arrange
-        var execution = new BacktestOrderExecution(slippagePercent: 1.0, commissionPercent: 0);
+        var execution = new BacktestOrderExecution(DefaultProvider, slippagePercent: 1.0, commissionPercent: 0);
         var signal = CreateSignal(
             xQtyLots: 1,
             yQtyLots: -1,
@@ -125,7 +163,7 @@ public class BacktestOrderExecutionTests
     public void Execute_CommissionIsReportedAsSeparateField()
     {
         // Arrange
-        var execution = new BacktestOrderExecution(slippagePercent: 0, commissionPercent: 0.1);
+        var execution = new BacktestOrderExecution(DefaultProvider, slippagePercent: 0, commissionPercent: 0.1);
         var signal = CreateSignal(
             xQtyLots: 1,
             yQtyLots: -1,
@@ -149,7 +187,7 @@ public class BacktestOrderExecutionTests
     public void Execute_SlippageAndCommissionAreAppliedIndependently()
     {
         // Arrange
-        var execution = new BacktestOrderExecution(slippagePercent: 1.0, commissionPercent: 0.1);
+        var execution = new BacktestOrderExecution(DefaultProvider, slippagePercent: 1.0, commissionPercent: 0.1);
         var signal = CreateSignal(
             xQtyLots: 1,
             yQtyLots: -1,
@@ -173,7 +211,7 @@ public class BacktestOrderExecutionTests
     public void Execute_WhenBookLiquidityIsInsufficient_PartiallyFillsOrder()
     {
         // Arrange
-        var execution = new BacktestOrderExecution();
+        var execution = new BacktestOrderExecution(DefaultProvider);
         var signal = CreateSignal(
             xQtyLots: 5,
             yQtyLots: 0,
@@ -195,7 +233,7 @@ public class BacktestOrderExecutionTests
     public void Execute_MaxTradeLots_SplitsFillIntoMultipleTrades()
     {
         // Arrange
-        var execution = new BacktestOrderExecution(new BacktestExecutionOptions
+        var execution = new BacktestOrderExecution(DefaultProvider, new BacktestExecutionOptions
         {
             MaxTradeLots = 1,
         });
@@ -220,7 +258,7 @@ public class BacktestOrderExecutionTests
     public void Execute_MaxLevelParticipation_LimitsAvailableLiquidity()
     {
         // Arrange
-        var execution = new BacktestOrderExecution(new BacktestExecutionOptions
+        var execution = new BacktestOrderExecution(DefaultProvider, new BacktestExecutionOptions
         {
             MaxLevelParticipation = 0.5,
         });
@@ -240,7 +278,7 @@ public class BacktestOrderExecutionTests
     public void Execute_BothLegsAreFilledIndependently()
     {
         // Arrange
-        var execution = new BacktestOrderExecution();
+        var execution = new BacktestOrderExecution(DefaultProvider);
         var signal = CreateSignal(
             xQtyLots: 2,
             yQtyLots: -3,
@@ -261,7 +299,7 @@ public class BacktestOrderExecutionTests
     [Test]
     public void Execute_ZeroQuantities_ReturnNoTrades()
     {
-        var execution = new BacktestOrderExecution();
+        var execution = new BacktestOrderExecution(DefaultProvider);
 
         var trades = execution.Execute(CreateSignal(xQtyLots: 0, yQtyLots: 0));
 
@@ -272,7 +310,7 @@ public class BacktestOrderExecutionTests
     public void Execute_MissingBookSide_ReturnsNoTradesForThatLeg()
     {
         // Arrange: a buy needs asks, but there are none.
-        var execution = new BacktestOrderExecution();
+        var execution = new BacktestOrderExecution(DefaultProvider);
         var signal = CreateSignal(
             xQtyLots: 1,
             yQtyLots: 0,
@@ -289,7 +327,7 @@ public class BacktestOrderExecutionTests
     public void Execute_SkipsInvalidPriceLevels()
     {
         // Arrange
-        var execution = new BacktestOrderExecution();
+        var execution = new BacktestOrderExecution(DefaultProvider);
         var signal = CreateSignal(
             xQtyLots: 1,
             yQtyLots: 0,
@@ -310,7 +348,7 @@ public class BacktestOrderExecutionTests
     public void Execute_ProducesDeterministicAndUniqueTradeIds()
     {
         // Arrange
-        var execution = new BacktestOrderExecution(new BacktestExecutionOptions
+        var execution = new BacktestOrderExecution(DefaultProvider, new BacktestExecutionOptions
         {
             MaxTradeLots = 1,
         });
@@ -340,7 +378,10 @@ public class BacktestOrderExecutionTests
     public void Constructor_InvalidPercents_Throw(double slippagePercent, double commissionPercent)
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => _ = new BacktestOrderExecution(slippagePercent, commissionPercent));
+            () => _ = new BacktestOrderExecution(
+                DefaultProvider,
+                slippagePercent,
+                commissionPercent));
     }
 
     [Test]
@@ -349,22 +390,52 @@ public class BacktestOrderExecutionTests
         Assert.Multiple(() =>
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
+                DefaultProvider,
                 new BacktestExecutionOptions { MaxTradeLots = -1 }));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
+                DefaultProvider,
                 new BacktestExecutionOptions { MaxLevelParticipation = 0 }));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
+                DefaultProvider,
                 new BacktestExecutionOptions { MaxLevelParticipation = 1.01 }));
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
-                new BacktestExecutionOptions { LotSizeX = 0 }));
+            Assert.Throws<ArgumentNullException>(() => _ = new BacktestOrderExecution(
+                null!,
+                new BacktestExecutionOptions()));
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => _ = new BacktestOrderExecution(
-                new BacktestExecutionOptions { LotSizeY = 0 }));
-
-            Assert.Throws<ArgumentNullException>(() => _ = new BacktestOrderExecution(null!));
+            Assert.Throws<ArgumentNullException>(() => _ = new BacktestOrderExecution(
+                DefaultProvider,
+                null!));
         });
+    }
+
+    [Test]
+    public void Execute_UnknownAsset_Throws()
+    {
+        // Arrange
+        var execution = new BacktestOrderExecution(
+            new TestStaticDataProvider((AssetY, 1m)));
+        var signal = CreateSignal(xQtyLots: 1, yQtyLots: 0);
+
+        // Act & Assert
+        var exception = Assert.Throws<InvalidOperationException>(() => execution.Execute(signal));
+        Assert.That(exception!.Message, Does.Contain(AssetX.ToString()));
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(1.5)]
+    public void Execute_InvalidLotSize_Throws(double lotSize)
+    {
+        // Arrange
+        var execution = new BacktestOrderExecution(
+            new TestStaticDataProvider((AssetX, (decimal)lotSize), (AssetY, 1m)));
+        var signal = CreateSignal(xQtyLots: 1, yQtyLots: 0);
+
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(() => execution.Execute(signal));
     }
 
     private static PairTradingSignal CreateSignal(

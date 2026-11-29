@@ -34,7 +34,9 @@ public class RandomPairTradingStrategyTests
             AlgoType = nameof(RandomPairTradingStrategy),
         };
 
-        var algo = AlgoFactory.Create(metadata);
+        var algo = AlgoFactory.Create(
+            metadata,
+            new TestStaticDataProvider((AssetX, 1m), (AssetY, 1m)));
 
         Assert.That(algo, Is.InstanceOf<RandomPairTradingStrategy>());
     }
@@ -52,10 +54,6 @@ public class RandomPairTradingStrategyTests
                 () => CreateStrategy(maxHoldingSeconds: -1.0));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => CreateStrategy(beta: 0.0));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateStrategy(lotSizeX: 0));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateStrategy(lotSizeY: 0));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => CreateStrategy(maxLots: 0));
             Assert.Throws<ArgumentOutOfRangeException>(
@@ -311,8 +309,6 @@ public class RandomPairTradingStrategyTests
             [AlgoMetadata.Keys.ExitIntensityPerMinute] = exitIntensity,
             [AlgoMetadata.Keys.MaxHoldingSeconds] = maxHoldingSeconds,
             [AlgoMetadata.Keys.InitialBeta] = beta,
-            [AlgoMetadata.Keys.LotSizeX] = lotSizeX,
-            [AlgoMetadata.Keys.LotSizeY] = lotSizeY,
             [AlgoMetadata.Keys.MaxLots] = maxLots,
         };
 
@@ -330,7 +326,9 @@ public class RandomPairTradingStrategyTests
             AlgoParams = parameters,
         };
 
-        return new RandomPairTradingStrategy(metadata);
+        return new RandomPairTradingStrategy(
+            metadata,
+            new TestStaticDataProvider((AssetX, lotSizeX), (AssetY, lotSizeY)));
     }
 
     private static List<SignalTrace> FeedOnly(

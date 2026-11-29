@@ -12,14 +12,12 @@ public class BacktestSampleTests
     {
         var books = OrderBookFileReader.ReadAsync(booksFilePath);
         var algoMetadata = AlgoMetadataLoader.Load(strategyFilePath);
-        var strategy = AlgoFactory.Create(algoMetadata);
+        var provider = new TestStaticDataProvider(
+            (algoMetadata.AssetX, 1m),
+            (algoMetadata.AssetY, 1m));
+        var strategy = AlgoFactory.Create(algoMetadata, provider);
 
-        var options = new BacktestExecutionOptions
-        {
-            LotSizeX = (int)algoMetadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeX, 1.0),
-            LotSizeY = (int)algoMetadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeY, 1.0),
-        };
-        var execution = new BacktestOrderExecution(options);
+        var execution = new BacktestOrderExecution(provider, new BacktestExecutionOptions());
         var portfolio = new Portfolio { StrategyId = strategy.StrategyId };
 
         var signalCount = 0;
@@ -62,7 +60,6 @@ public class BacktestSampleTests
 
             if (strategy is IPositionReconcilable reconcilable)
             {
-                // TODO: Check that trades not in lots!
                 reconcilable.ReconcilePosition(
                     portfolio.Get(strategy.AssetX)?.Quantity ?? 0m,
                     portfolio.Get(strategy.AssetY)?.Quantity ?? 0m);

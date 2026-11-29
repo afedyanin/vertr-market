@@ -1,7 +1,8 @@
 ﻿using Market.Core.Algos;
 using Market.Core.FileStore;
-using Market.Core.Models;
+using Market.Core.Repositories;
 using Market.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Market.BacktestEngine;
 
@@ -33,15 +34,30 @@ internal static class Program
                     $"Historical data file not found: {arguments.DataFilePath}");
             }
 
+            var services = new ServiceCollection();
+            services.AddStaticDataProvider();
+            using var serviceProvider = services.BuildServiceProvider();
+
+            var staticDataProvider = serviceProvider.GetRequiredService<IStaticDataProvider>();
+
+            try
+            {
+                await staticDataProvider
+                    .LoadFrom(ResolveStaticDataDirectory(arguments.StaticDataDirectory))
+                    .ConfigureAwait(false);
+            }
+            catch (DirectoryNotFoundException ex)
+            {
+                throw new BacktestConfigurationException(ex.Message, ex);
+            }
+
             var metadata = AlgoMetadataLoader.Load(arguments.AlgoMetadataFilePath);
-            var algo = AlgoFactory.Create(metadata);
+            var algo = AlgoFactory.Create(metadata, staticDataProvider);
 
             var executionOptions = new BacktestExecutionOptions
             {
                 SlippagePercent = arguments.SlippagePercent,
                 CommissionPercent = arguments.CommissionPercent,
-                LotSizeX = (int)metadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeX, 1.0),
-                LotSizeY = (int)metadata.AlgoParams.GetValueOrDefault(AlgoMetadata.Keys.LotSizeY, 1.0),
             };
 
             await Console.Out.WriteLineAsync(
@@ -52,6 +68,7 @@ internal static class Program
                 new BacktestRequest(
                     algo,
                     OrderBookFileReader.ReadAsync(arguments.DataFilePath, cancellation.Token),
+                    staticDataProvider,
                     executionOptions,
                     arguments.FromUtc,
                     arguments.ToUtc),
@@ -90,5 +107,19 @@ internal static class Program
             await Console.Error.WriteLineAsync($"Backtest failed: {ex.Message}").ConfigureAwait(false);
             return 1;
         }
+    }
+
+    private static string ResolveStaticDataDirectory(string path)
+    {
+        if (Path.IsPathRooted(path))
+        {
+            return path;
+        }
+
+        var fromCurrentDirectory = Path.GetFullPath(path);
+
+        return Directory.Exists(fromCurrentDirectory)
+            ? fromCurrentDirectory
+            : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, path));
     }
 }

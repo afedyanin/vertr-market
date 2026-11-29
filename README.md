@@ -233,6 +233,7 @@ curl -X POST http://localhost:7001/algos \
 | Ключ | Переменная окружения | По умолчанию | Примечание |
 |---|---|---|---|
 | `ConnectionStrings:Redis` | `ConnectionStrings__Redis` | `localhost:6379` | В Docker — `redis:6379` |
+| `StaticDataDirectory` | `StaticDataDirectory` | `JsonStaticData` | Каталог JSON-справочников `Market.Host` |
 | `TinvestSettings:InvestApiSettings:AccessToken` | `TinvestSettings__InvestApiSettings__AccessToken` | `<API_TOKEN>` | Секрет, только через env/secret store |
 | `TinvestSettings:InvestApiSettings:Sandbox` | `TinvestSettings__InvestApiSettings__Sandbox` | `true` | Sandbox-режим |
 | `TinvestSettings:AccountId` | `TinvestSettings__AccountId` | sandbox-id | Счёт для ордеров |
@@ -299,8 +300,8 @@ curl -X POST http://localhost:7001/algos \
 Проскальзывание меняет цену исполнения, комиссия пишется в отдельное поле
 `MyTrade.Commission` и уменьшает `Cash` портфеля.
 Сигналы задаются в лотах, а `MyTrade.Qty` и количества в `Portfolio` — в
-штуках: эмулятор умножает исполненные лоты на `LotSizeX`/`LotSizeY` из
-`algoParams` (по умолчанию `1`).
+штуках: эмулятор умножает исполненные лоты на размер лота инструмента из
+`IStaticDataProvider` (по `assetId` из стаканов сигнала).
 Если ликвидности в стакане не хватает, заявка исполняется частично.
 
 ## Наблюдаемость

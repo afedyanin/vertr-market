@@ -25,6 +25,7 @@ dotnet run --project src/Market.BacktestEngine -- --help
 |---|---|---|---|
 | `--data <path>` | да | — | Файл исторических стаканов `books_*.bin.gz` |
 | `--metadata <path>` | да | — | JSON-файл с `AlgoMetadata` |
+| `--static-data <path>` | нет | `JsonStaticData` | Каталог JSON-справочников инструментов (размеры лотов) |
 | `--output <path>` | нет | `portfolio.json` | Куда сохранить `Portfolio` |
 | `--from <date-time>` | нет | начало файла | Начало интервала, включительно |
 | `--to <date-time>` | нет | конец файла | Конец интервала, включительно |
@@ -45,8 +46,8 @@ UTC. Например: `2026-10-05T10:00:00Z`, `2026-10-05T13:00:00+03:00`,
 ```json
 {
   "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
-  "assetX": 1,
-  "assetY": 5,
+  "assetX": 10,
+  "assetY": 12,
   "algoType": "KalmanFilterBasicStrategy",
   "algoParams": {
     "EntryThreshold": 2.0,
@@ -87,7 +88,6 @@ Short X / Long Y) и закрывает их случайным образом. 
 | `ExitIntensityPerMinute` | `1` | Среднее число случайных закрытий в минуту. `0` отключает случайные выходы |
 | `MaxHoldingSeconds` | `0` | Принудительное закрытие по времени; `0` — выключено |
 | `InitialBeta` | `1` | Соотношение размеров ног при расчёте лотов |
-| `LotSizeX`, `LotSizeY` | `1` | Размеры лотов инструментов |
 | `MaxLots` | `1` | Ограничение размера каждой ноги в лотах |
 | `RandomSeed` | из `strategyId` | Seed генератора для воспроизводимых прогонов |
 
@@ -101,8 +101,8 @@ Short X / Long Y) и закрывает их случайным образом. 
 ```json
 {
   "strategyId": "6f1c7c1e-2b7a-4a1e-9f2b-7c3d5e8a1b40",
-  "assetX": 1,
-  "assetY": 5,
+  "assetX": 10,
+  "assetY": 12,
   "algoType": "RandomPairTradingStrategy",
   "algoParams": {
     "EntryIntensityPerMinute": 2.0,
@@ -202,8 +202,8 @@ dotnet run --project src/Market.BacktestEngine -- \
 3. `BacktestOrderExecution` исполняет обе ноги по уровням стакана:
    покупка — по `asks`, продажа — по `bids`, с частичным исполнением и
    дроблением на трейды. Сигнал задаётся в лотах, а сделки и позиции
-   записываются в штуках: исполненные лоты умножаются на `LotSizeX`/`LotSizeY`
-   из `algoParams` (по умолчанию `1`).
+   записываются в штуках: исполненные лоты умножаются на размер лота
+   инструмента из `IStaticDataProvider` (каталог `--static-data`).
 4. Сделки применяются к `Portfolio`, после чего фактическая позиция
    передаётся в стратегию через `ReconcilePosition`.
 5. В конце остаток позиции закрывается обратным рыночным ордером по

@@ -1,4 +1,5 @@
 using Market.Core.Models;
+using Market.Core.Repositories;
 using Market.Infrastructure;
 
 namespace Market.BacktestEngine;
@@ -25,7 +26,9 @@ public static class BacktestRunner
             ?? throw new ArgumentNullException(nameof(request), "Algo must be specified.");
 
         var portfolio = new Portfolio { StrategyId = algo.StrategyId };
-        var execution = new BacktestOrderExecution(request.ExecutionOptions);
+        var execution = new BacktestOrderExecution(
+            request.StaticDataProvider,
+            request.ExecutionOptions);
 
         OrderBookDepth? lastValidBookX = null;
         OrderBookDepth? lastValidBookY = null;
@@ -65,6 +68,7 @@ public static class BacktestRunner
         var liquidationTrades = CloseOpenPositions(
             algo,
             portfolio,
+            request.StaticDataProvider,
             request.ExecutionOptions,
             lastValidBookX,
             lastValidBookY);
@@ -83,12 +87,17 @@ public static class BacktestRunner
     private static MyTrade[] CloseOpenPositions(
         IPairTradingAlgo algo,
         Portfolio portfolio,
+        IStaticDataProvider staticDataProvider,
         BacktestExecutionOptions options,
         OrderBookDepth? lastBookX,
         OrderBookDepth? lastBookY)
     {
-        var xQtyLots = -ToLots(portfolio.Get(algo.AssetX)?.Quantity ?? 0m, options.LotSizeX);
-        var yQtyLots = -ToLots(portfolio.Get(algo.AssetY)?.Quantity ?? 0m, options.LotSizeY);
+        var xQtyLots = -ToLots(
+            portfolio.Get(algo.AssetX)?.Quantity ?? 0m,
+            staticDataProvider.GetLotSize(algo.AssetX));
+        var yQtyLots = -ToLots(
+            portfolio.Get(algo.AssetY)?.Quantity ?? 0m,
+            staticDataProvider.GetLotSize(algo.AssetY));
 
         if (xQtyLots == 0 && yQtyLots == 0)
         {
@@ -108,8 +117,6 @@ public static class BacktestRunner
             SlippagePercent = options.SlippagePercent,
             CommissionPercent = options.CommissionPercent,
             MaxTradeLots = options.MaxTradeLots,
-            LotSizeX = options.LotSizeX,
-            LotSizeY = options.LotSizeY,
         };
 
         var liquidation = new PairTradingSignal
@@ -121,7 +128,8 @@ public static class BacktestRunner
             YQtyLots = yQtyLots,
         };
 
-        return new BacktestOrderExecution(liquidationOptions).Execute(liquidation);
+        return new BacktestOrderExecution(staticDataProvider, liquidationOptions)
+            .Execute(liquidation);
     }
 
     private static OrderBookDepth MarketBookForLiquidation(OrderBookDepth book, int requiredLots)

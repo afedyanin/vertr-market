@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Threading.Channels;
 using Market.Core.Models;
+using Market.Core.Repositories;
 using Market.Host.BackgroundServices;
 using Market.Infrastructure.BackgroundServices;
 using OpenTelemetry.Metrics;
@@ -86,6 +87,7 @@ public static class Program
         builder.Services.AddAlgoMetadataRepository();
         builder.Services.AddPortfolioRepository();
         builder.Services.AddStrategyRegistry();
+        builder.Services.AddStaticDataProvider();
 
         // Hosted services
         builder.Services.AddHostedService<PairTradingStrategyService>();
@@ -111,6 +113,10 @@ public static class Program
         });
 
         app.MapControllers();
+
+        var staticDataProvider = app.Services.GetRequiredService<IStaticDataProvider>();
+        var staticDataDirectory = configuration["StaticDataDirectory"] ?? "JsonStaticData";
+        await staticDataProvider.LoadFrom(staticDataDirectory);
 
         await app.RunAsync();
     }

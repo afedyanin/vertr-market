@@ -10,12 +10,15 @@ public class BacktestRunnerTests
     private const ushort AssetY = 5;
     private static readonly DateTime StartTime = new(2026, 10, 5, 10, 0, 0, DateTimeKind.Utc);
 
+    private static readonly TestStaticDataProvider DefaultProvider =
+        new((AssetX, 1m), (AssetY, 1m));
+
     [Test]
     public async Task RunAsync_SyntheticPair_ClosesOpenPositionAtEnd()
     {
         // Arrange: a flat market, then a spike on Y. There is no data after the spike,
         // so the position must be closed at the last usable order book.
-        var strategy = CreateStrategy();
+        var strategy = CreateStrategy(DefaultProvider);
         var books = new List<OrderBookDepth>();
 
         for (var i = 0; i < 200; i++)
@@ -36,6 +39,7 @@ public class BacktestRunnerTests
         var request = new BacktestRequest(
             strategy,
             AsAsync(books),
+            DefaultProvider,
             new BacktestExecutionOptions
             {
                 SlippagePercent = 1.0,
@@ -90,6 +94,7 @@ public class BacktestRunnerTests
             new BacktestRequest(
                 algo,
                 AsAsync(books),
+                DefaultProvider,
                 new BacktestExecutionOptions(),
                 StartTime.AddHours(1),
                 StartTime.AddHours(2)));
@@ -116,6 +121,7 @@ public class BacktestRunnerTests
             new BacktestRequest(
                 new NullAlgo(Guid.NewGuid()),
                 AsAsync(books),
+                DefaultProvider,
                 new BacktestExecutionOptions(),
                 StartTime,
                 StartTime));
@@ -135,6 +141,7 @@ public class BacktestRunnerTests
             new BacktestRequest(
                 new NullAlgo(Guid.NewGuid()),
                 AsAsync(books),
+                DefaultProvider,
                 new BacktestExecutionOptions()));
 
         Assert.Multiple(() =>
@@ -151,22 +158,23 @@ public class BacktestRunnerTests
     public async Task RunAsync_RandomPairStrategy_TradesAndEndsFlat()
     {
         // Arrange: high entry/exit intensity and a reproducible seed.
-        var strategy = new RandomPairTradingStrategy(new AlgoMetadata
-        {
-            StrategyId = Guid.NewGuid(),
-            AssetX = AssetX,
-            AssetY = AssetY,
-            AlgoType = nameof(RandomPairTradingStrategy),
-            AlgoParams = new Dictionary<string, double>
+        var provider = new TestStaticDataProvider((AssetX, 2m), (AssetY, 5m));
+        var strategy = new RandomPairTradingStrategy(
+            new AlgoMetadata
             {
-                [AlgoMetadata.Keys.EntryIntensityPerMinute] = 60_000.0,
-                [AlgoMetadata.Keys.ExitIntensityPerMinute] = 60_000.0,
-                [AlgoMetadata.Keys.MaxLots] = 3,
-                [AlgoMetadata.Keys.RandomSeed] = 42,
-                [AlgoMetadata.Keys.LotSizeX] = 2,
-                [AlgoMetadata.Keys.LotSizeY] = 5,
+                StrategyId = Guid.NewGuid(),
+                AssetX = AssetX,
+                AssetY = AssetY,
+                AlgoType = nameof(RandomPairTradingStrategy),
+                AlgoParams = new Dictionary<string, double>
+                {
+                    [AlgoMetadata.Keys.EntryIntensityPerMinute] = 60_000.0,
+                    [AlgoMetadata.Keys.ExitIntensityPerMinute] = 60_000.0,
+                    [AlgoMetadata.Keys.MaxLots] = 3,
+                    [AlgoMetadata.Keys.RandomSeed] = 42,
+                },
             },
-        });
+            provider);
 
         var books = new List<OrderBookDepth>();
         for (var i = 0; i < 60; i++)
@@ -181,11 +189,8 @@ public class BacktestRunnerTests
             new BacktestRequest(
                 strategy,
                 AsAsync(books),
-                new BacktestExecutionOptions
-                {
-                    LotSizeX = 2,
-                    LotSizeY = 5,
-                }));
+                provider,
+                new BacktestExecutionOptions()));
 
         // Assert
         Assert.Multiple(() =>
@@ -207,20 +212,22 @@ public class BacktestRunnerTests
         });
     }
 
-    private static KalmanFilterBasicStrategy CreateStrategy()
-        => new(new AlgoMetadata
-        {
-            StrategyId = Guid.NewGuid(),
-            AssetX = AssetX,
-            AssetY = AssetY,
-            AlgoType = nameof(KalmanFilterBasicStrategy),
-            AlgoParams = new Dictionary<string, double>
+    private static KalmanFilterBasicStrategy CreateStrategy(TestStaticDataProvider provider)
+        => new(
+            new AlgoMetadata
             {
-                [AlgoMetadata.Keys.EntryThreshold] = 1.0,
-                [AlgoMetadata.Keys.ExitThreshold] = 0.3,
-                [AlgoMetadata.Keys.WarmupTicks] = 0,
+                StrategyId = Guid.NewGuid(),
+                AssetX = AssetX,
+                AssetY = AssetY,
+                AlgoType = nameof(KalmanFilterBasicStrategy),
+                AlgoParams = new Dictionary<string, double>
+                {
+                    [AlgoMetadata.Keys.EntryThreshold] = 1.0,
+                    [AlgoMetadata.Keys.ExitThreshold] = 0.3,
+                    [AlgoMetadata.Keys.WarmupTicks] = 0,
+                },
             },
-        });
+            provider);
 
     private static OrderBookDepth Book(DateTime timestamp, ushort assetId, double bid, double ask)
         => new(

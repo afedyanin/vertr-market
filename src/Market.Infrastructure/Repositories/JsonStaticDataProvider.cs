@@ -15,7 +15,7 @@ internal sealed class JsonStaticDataProvider : IStaticDataProvider
 
     public async Task LoadFrom(string relativeDirectory, bool recursive = false, CancellationToken cancellationToken = default)
     {
-        var baseDir = Directory.GetCurrentDirectory();
+        var baseDir = AppContext.BaseDirectory;
         var fullPath = Path.GetFullPath(Path.Combine(baseDir, relativeDirectory));
 
         if (!Directory.Exists(fullPath))

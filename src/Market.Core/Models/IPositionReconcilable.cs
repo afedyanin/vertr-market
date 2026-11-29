@@ -7,7 +7,7 @@ namespace Market.Core.Models;
 /// Called after each executed trade has been applied to the portfolio.
 /// Quantities are absolute current positions in pieces (units of the
 /// underlying asset), not lots and not deltas. Strategies convert them to lots
-/// themselves using their configured lot sizes.
+/// themselves using the lot sizes from <see cref="Market.Core.Repositories.IStaticDataProvider"/>.
 /// </remarks>
 public interface IPositionReconcilable : IPairTradingAlgo
 {

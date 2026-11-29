@@ -1,11 +1,15 @@
 using Market.Core.Algos;
 using Market.Core.Algos.PairTrading;
 using Market.Core.Algos.PairTradingV2;
+using Market.Core.Tests.Stubs;
 
 namespace Market.Core.Tests.Algos;
 
 public class AlgoMetadataLoaderTests
 {
+    private static readonly TestStaticDataProvider StaticDataProvider =
+        new((1, 1m), (5, 1m));
+
     private const string KalmanBasicJson = """
         {
           "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
@@ -150,7 +154,7 @@ public class AlgoMetadataLoaderTests
     {
         var metadata = AlgoMetadataLoader.ParseJson(KalmanBasicJson);
 
-        var strategy = AlgoFactory.Create(metadata);
+        var strategy = AlgoFactory.Create(metadata, StaticDataProvider);
 
         Assert.That(strategy, Is.InstanceOf<KalmanFilterBasicStrategy>());
     }
@@ -160,7 +164,7 @@ public class AlgoMetadataLoaderTests
     {
         var metadata = AlgoMetadataLoader.ParseJson(KalmanMidPriceJson);
 
-        var strategy = AlgoFactory.Create(metadata);
+        var strategy = AlgoFactory.Create(metadata, StaticDataProvider);
 
         Assert.That(strategy, Is.InstanceOf<KalmanMidPriceAlgo>());
     }
@@ -185,7 +189,7 @@ public class AlgoMetadataLoaderTests
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        var strategy = AlgoFactory.Create(metadata);
+        var strategy = AlgoFactory.Create(metadata, StaticDataProvider);
 
         Assert.That(strategy, Is.InstanceOf<RandomPairTradingStrategy>());
     }
@@ -212,7 +216,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         Assert.Throws<InvalidOperationException>(
-            () => AlgoFactory.Create(metadata));
+            () => AlgoFactory.Create(metadata, StaticDataProvider));
     }
 
     [Test]
@@ -230,15 +234,13 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => AlgoFactory.Create(metadata));
+            () => AlgoFactory.Create(metadata, StaticDataProvider));
 
         Assert.That(exception!.Message, Does.Contain("UnknownAlgo"));
     }
 
     [TestCase("EntryThreshold", "0")]
     [TestCase("ExitThreshold", "2.0")]
-    [TestCase("LotSizeX", "0")]
-    [TestCase("LotSizeY", "0")]
     [TestCase("MaxLots", "0")]
     [TestCase("WarmupTicks", "-1")]
     [TestCase("WarmupTicks", "1.5")]
@@ -253,7 +255,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         Assert.Throws<InvalidOperationException>(
-            () => AlgoFactory.Create(metadata));
+            () => AlgoFactory.Create(metadata, StaticDataProvider));
     }
 
     [Test]

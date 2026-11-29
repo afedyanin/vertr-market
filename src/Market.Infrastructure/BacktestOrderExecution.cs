@@ -1,4 +1,5 @@
 ﻿using Market.Core.Models;
+using Market.Core.Repositories;
 
 namespace Market.Infrastructure;
 
@@ -24,9 +25,10 @@ namespace Market.Infrastructure;
 /// <para>
 /// Executed <see cref="MyTrade.Qty"/> values are reported in pieces (units of
 /// the underlying asset), matching the real execution engine: T-Invest reports
-/// filled trades in pieces. The lot sizes of both legs are taken from
-/// <see cref="BacktestExecutionOptions.LotSizeX"/> and
-/// <see cref="BacktestExecutionOptions.LotSizeY"/>.
+/// filled trades in pieces. The lot sizes of both legs are resolved from
+/// <see cref="IStaticDataProvider"/> by the asset identifiers of the signal's
+/// order books, so signals from strategies with different instruments can be
+/// executed by the same emulator.
 /// </para>
 /// <para>
 /// Slippage is included in the trade price, while commission goes into the
@@ -37,24 +39,32 @@ namespace Market.Infrastructure;
 /// </remarks>
 public sealed class BacktestOrderExecution
 {
+    private readonly IStaticDataProvider _staticDataProvider;
     private readonly BacktestExecutionOptions _options;
     private readonly decimal _buyPriceFactor;
     private readonly decimal _sellPriceFactor;
     private readonly decimal _commissionRate;
 
-    /// <summary>Creates an emulator without slippage and commission.</summary>
-    public BacktestOrderExecution()
-        : this(new BacktestExecutionOptions())
+    /// <summary>
+    /// Creates an emulator without slippage and commission.
+    /// </summary>
+    /// <param name="staticDataProvider">Provider used to resolve asset lot sizes.</param>
+    public BacktestOrderExecution(IStaticDataProvider staticDataProvider)
+        : this(staticDataProvider, new BacktestExecutionOptions())
     {
     }
 
     /// <summary>
     /// Creates an emulator with the specified costs.
     /// </summary>
+    /// <param name="staticDataProvider">Provider used to resolve asset lot sizes.</param>
     /// <param name="slippagePercent">Slippage in percent (0.1 = 0.1%).</param>
     /// <param name="commissionPercent">Commission as a percentage of the trade volume (0.05 = 0.05%).</param>
-    public BacktestOrderExecution(double slippagePercent, double commissionPercent)
-        : this(new BacktestExecutionOptions
+    public BacktestOrderExecution(
+        IStaticDataProvider staticDataProvider,
+        double slippagePercent,
+        double commissionPercent)
+        : this(staticDataProvider, new BacktestExecutionOptions
         {
             SlippagePercent = slippagePercent,
             CommissionPercent = commissionPercent,
@@ -65,8 +75,13 @@ public sealed class BacktestOrderExecution
     /// <summary>
     /// Creates an emulator with the full execution configuration.
     /// </summary>
-    public BacktestOrderExecution(BacktestExecutionOptions options)
+    /// <param name="staticDataProvider">Provider used to resolve asset lot sizes.</param>
+    /// <param name="options">Execution settings.</param>
+    public BacktestOrderExecution(
+        IStaticDataProvider staticDataProvider,
+        BacktestExecutionOptions options)
     {
+        ArgumentNullException.ThrowIfNull(staticDataProvider);
         ArgumentNullException.ThrowIfNull(options);
 
         ValidatePercent(options.SlippagePercent, nameof(options.SlippagePercent));
@@ -80,22 +95,6 @@ public sealed class BacktestOrderExecution
                 $"{nameof(options.MaxTradeLots)} must be non-negative.");
         }
 
-        if (options.LotSizeX < 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(options),
-                options.LotSizeX,
-                $"{nameof(options.LotSizeX)} must be positive.");
-        }
-
-        if (options.LotSizeY < 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(options),
-                options.LotSizeY,
-                $"{nameof(options.LotSizeY)} must be positive.");
-        }
-
         if (!double.IsFinite(options.MaxLevelParticipation)
             || options.MaxLevelParticipation <= 0.0
             || options.MaxLevelParticipation > 1.0)
@@ -106,6 +105,7 @@ public sealed class BacktestOrderExecution
                 $"{nameof(options.MaxLevelParticipation)} must be in the (0, 1] interval.");
         }
 
+        _staticDataProvider = staticDataProvider;
         _options = options;
 
         var slippage = options.SlippagePercent / 100.0;
@@ -126,9 +126,12 @@ public sealed class BacktestOrderExecution
     {
         ArgumentNullException.ThrowIfNull(signal);
 
+        var lotSizeX = _staticDataProvider.GetLotSize(signal.BookX.AssetId);
+        var lotSizeY = _staticDataProvider.GetLotSize(signal.BookY.AssetId);
+
         var trades = new List<MyTrade>();
-        FillLeg(signal.StrategyId, signal.XQtyLots, _options.LotSizeX, signal.BookX, trades);
-        FillLeg(signal.StrategyId, signal.YQtyLots, _options.LotSizeY, signal.BookY, trades);
+        FillLeg(signal.StrategyId, signal.XQtyLots, lotSizeX, signal.BookX, trades);
+        FillLeg(signal.StrategyId, signal.YQtyLots, lotSizeY, signal.BookY, trades);
 
         return [.. trades];
     }
@@ -136,7 +139,7 @@ public sealed class BacktestOrderExecution
     private void FillLeg(
         Guid strategyId,
         int qtyLots,
-        int lotSize,
+        decimal lotSize,
         OrderBookDepth book,
         List<MyTrade> trades)
     {
@@ -261,16 +264,4 @@ public sealed record BacktestExecutionOptions
     /// execution due to competition for liquidity.
     /// </summary>
     public double MaxLevelParticipation { get; init; } = 1.0;
-
-    /// <summary>
-    /// Lot size of the X leg in pieces. Signals are sized in lots, but executed
-    /// trades must be reported in pieces, as in the real execution engine.
-    /// </summary>
-    public int LotSizeX { get; init; } = 1;
-
-    /// <summary>
-    /// Lot size of the Y leg in pieces. Signals are sized in lots, but executed
-    /// trades must be reported in pieces, as in the real execution engine.
-    /// </summary>
-    public int LotSizeY { get; init; } = 1;
 }

@@ -1,6 +1,8 @@
 ﻿using Market.Core.Algos.PairTradingV2;
 using Market.Core.FileStore;
 using Market.Core.Models;
+using Market.Core.Repositories;
+using Market.Core.Tests.Stubs;
 using Market.Infrastructure;
 
 namespace Market.Core.Tests.Algos.PairTradingV2;
@@ -19,6 +21,9 @@ public class KalmanFilterBasicStrategyTestsBack
 {
     private const ushort AssetX = 10;
     private const ushort AssetY = 12;
+
+    private readonly TestStaticDataProvider _staticDataProvider =
+        new((AssetX, 1m), (AssetY, 1m));
 
     [TestCase("Books\\books_2026-11-27.bin.gz")]
     public async Task BackTestSimple(string filePath)
@@ -168,18 +173,18 @@ public class KalmanFilterBasicStrategyTestsBack
         });
     }
 
-    private static async Task<BacktestResult> RunFileAsync(
+    private async Task<BacktestResult> RunFileAsync(
         string filePath,
         KalmanFilterBasicStrategy strategy,
         BacktestExecutionOptions options)
         => await RunAsync(strategy, OrderBookFileReader.ReadAsync(filePath), options);
 
-    private static async Task<BacktestResult> RunAsync(
+    private async Task<BacktestResult> RunAsync(
         KalmanFilterBasicStrategy strategy,
         IAsyncEnumerable<OrderBookDepth> books,
         BacktestExecutionOptions options)
     {
-        var execution = new BacktestOrderExecution(options);
+        var execution = new BacktestOrderExecution(_staticDataProvider, options);
         var portfolio = new Portfolio { StrategyId = strategy.StrategyId };
         var trades = new List<MyTrade>();
 
@@ -216,18 +221,19 @@ public class KalmanFilterBasicStrategyTestsBack
         // order book. For liquidation use the same costs but without
         // partial execution limits: the goal is to guarantee exiting
         // the position, not to model another portion of liquidity.
-        var liquidationExecution = new BacktestOrderExecution(new BacktestExecutionOptions
-        {
-            SlippagePercent = options.SlippagePercent,
-            CommissionPercent = options.CommissionPercent,
-            MaxTradeLots = options.MaxTradeLots,
-        });
+        var liquidationExecution = new BacktestOrderExecution(
+            _staticDataProvider,
+            new BacktestExecutionOptions
+            {
+                SlippagePercent = options.SlippagePercent,
+                CommissionPercent = options.CommissionPercent,
+                MaxTradeLots = options.MaxTradeLots,
+            });
 
         var liquidationTrades = CloseOpenPositions(
             strategy,
             portfolio,
             liquidationExecution,
-            options,
             lastValidBookX,
             lastValidBookY);
 
@@ -249,16 +255,19 @@ public class KalmanFilterBasicStrategyTestsBack
         };
     }
 
-    private static MyTrade[] CloseOpenPositions(
+    private MyTrade[] CloseOpenPositions(
         KalmanFilterBasicStrategy strategy,
         Portfolio portfolio,
         BacktestOrderExecution execution,
-        BacktestExecutionOptions options,
         OrderBookDepth? lastBookX,
         OrderBookDepth? lastBookY)
     {
-        var xQtyLots = -ToLots(portfolio.Get(AssetX)?.Quantity ?? 0m, options.LotSizeX);
-        var yQtyLots = -ToLots(portfolio.Get(AssetY)?.Quantity ?? 0m, options.LotSizeY);
+        var xQtyLots = -ToLots(
+            portfolio.Get(AssetX)?.Quantity ?? 0m,
+            _staticDataProvider.GetLotSize(AssetX));
+        var yQtyLots = -ToLots(
+            portfolio.Get(AssetY)?.Quantity ?? 0m,
+            _staticDataProvider.GetLotSize(AssetY));
 
         if (xQtyLots == 0 && yQtyLots == 0)
         {
@@ -348,7 +357,7 @@ public class KalmanFilterBasicStrategyTestsBack
             $"openX={result.OpenQuantityX}, openY={result.OpenQuantityY}");
     }
 
-    private static KalmanFilterBasicStrategy CreateStrategy(
+    private KalmanFilterBasicStrategy CreateStrategy(
         double entryThreshold = 2.0,
         double exitThreshold = 0.5,
         int maxLots = 10,
@@ -373,7 +382,7 @@ public class KalmanFilterBasicStrategyTestsBack
             },
         };
 
-        return new KalmanFilterBasicStrategy(metadata);
+        return new KalmanFilterBasicStrategy(metadata, _staticDataProvider);
     }
 
     private static OrderBookDepth Book(DateTime timestamp, ushort assetId, double bid, double ask, double size = 100.0)

@@ -1,5 +1,6 @@
 ﻿using Market.Core.Algos.Common;
 using Market.Core.Models;
+using Market.Core.Repositories;
 
 namespace Market.Core.Algos.PairTradingV2;
 
@@ -31,8 +32,14 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
     private int _processedTicks;
     private DateTime? _entryTimestamp;
 
-    public KalmanFilterBasicStrategy(AlgoMetadata metadata) : base(metadata)
+    public KalmanFilterBasicStrategy(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
+        : base(metadata)
     {
+        ArgumentNullException.ThrowIfNull(staticDataProvider);
+
+        _lotSizeX = staticDataProvider.GetLotSize(metadata.AssetX);
+        _lotSizeY = staticDataProvider.GetLotSize(metadata.AssetY);
+
         var delta = GetDouble(AlgoMetadata.Keys.Delta, 1e-4);
         if (delta <= 0.0 || delta >= 1.0)
         {
@@ -49,8 +56,6 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase, IPositionReconcila
 
         _kalmanFilter = new PairsKalmanFilter(delta, obsNoise);
 
-        _lotSizeX = GetInt(AlgoMetadata.Keys.LotSizeX, 1, min: 1);
-        _lotSizeY = GetInt(AlgoMetadata.Keys.LotSizeY, 1, min: 1);
         _priceRatio = GetDouble(AlgoMetadata.Keys.PriceRatio, 1.0);
         _maxLots = GetInt(AlgoMetadata.Keys.MaxLots, 10, min: 1);
         _entryThreshold = GetDouble(AlgoMetadata.Keys.EntryThreshold, 2.0);

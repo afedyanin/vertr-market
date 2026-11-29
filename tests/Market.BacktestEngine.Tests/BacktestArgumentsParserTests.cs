@@ -10,6 +10,7 @@ public class BacktestArgumentsParserTests
         {
             "--data", "Data\\books.bin.gz",
             "--metadata", "algo.json",
+            "--static-data", "StaticData",
             "--output", "results\\portfolio.json",
             "--from", "2026-10-05T10:00:00+03:00",
             "--to", "2026-10-05T18:00:00Z",
@@ -25,6 +26,7 @@ public class BacktestArgumentsParserTests
         {
             Assert.That(result.DataFilePath, Is.EqualTo("Data\\books.bin.gz"));
             Assert.That(result.AlgoMetadataFilePath, Is.EqualTo("algo.json"));
+            Assert.That(result.StaticDataDirectory, Is.EqualTo("StaticData"));
             Assert.That(result.OutputFilePath, Is.EqualTo("results\\portfolio.json"));
             Assert.That(result.FromUtc, Is.EqualTo(new DateTime(2026, 10, 5, 7, 0, 0, DateTimeKind.Utc)));
             Assert.That(result.ToUtc, Is.EqualTo(new DateTime(2026, 10, 5, 18, 0, 0, DateTimeKind.Utc)));
@@ -44,6 +46,7 @@ public class BacktestArgumentsParserTests
 
         Assert.Multiple(() =>
         {
+            Assert.That(result.StaticDataDirectory, Is.EqualTo(BacktestArgumentsParser.DefaultStaticDataDirectory));
             Assert.That(result.OutputFilePath, Is.EqualTo(BacktestArgumentsParser.DefaultOutputFilePath));
             Assert.That(result.FromUtc, Is.Null);
             Assert.That(result.ToUtc, Is.Null);

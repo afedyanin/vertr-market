@@ -8,6 +8,7 @@ namespace Market.BacktestEngine;
 public sealed record BacktestArguments(
     string DataFilePath,
     string AlgoMetadataFilePath,
+    string StaticDataDirectory,
     string OutputFilePath,
     DateTime? FromUtc,
     DateTime? ToUtc,
@@ -21,6 +22,8 @@ public static class BacktestArgumentsParser
 {
     public const string DefaultOutputFilePath = "portfolio.json";
 
+    public const string DefaultStaticDataDirectory = "JsonStaticData";
+
     public const string Usage = """
         Market.BacktestEngine — offline backtest of a trading strategy.
 
@@ -29,6 +32,7 @@ public static class BacktestArgumentsParser
           --metadata <path>           JSON file with the strategy's AlgoMetadata.
 
         Optional parameters:
+          --static-data <path>        Directory with asset JSON files (JsonStaticData by default).
           --output <path>             Where to save the Portfolio as JSON (portfolio.json by default).
           --from <date-time>          Start of the interval (inclusive), ISO 8601; UTC if no zone is specified.
           --to <date-time>            End of the interval (inclusive), ISO 8601; UTC if no zone is specified.
@@ -40,6 +44,7 @@ public static class BacktestArgumentsParser
           dotnet run --project src/Market.BacktestEngine -- \
             --data tests/Market.Core.Tests/Data/books_2026-10-05.bin.gz \
             --metadata metadata.json \
+            --static-data src/Market.Gateways.Tinvest/JsonStaticData \
             --from 2026-10-05T10:00:00Z \
             --to 2026-10-05T18:00:00Z \
             --output portfolio.json
@@ -66,6 +71,7 @@ public static class BacktestArgumentsParser
 
         string? dataFilePath = null;
         string? metadataFilePath = null;
+        string? staticDataDirectory = null;
         string? outputFilePath = null;
         DateTime? fromUtc = null;
         DateTime? toUtc = null;
@@ -86,6 +92,11 @@ public static class BacktestArgumentsParser
                 case "--metadata":
                     EnsureNotSet(metadataFilePath, option);
                     metadataFilePath = ReadValue(args, ref i);
+                    break;
+
+                case "--static-data":
+                    EnsureNotSet(staticDataDirectory, option);
+                    staticDataDirectory = ReadValue(args, ref i);
                     break;
 
                 case "--output":
@@ -138,6 +149,7 @@ public static class BacktestArgumentsParser
         return new BacktestArguments(
             dataFilePath,
             metadataFilePath,
+            staticDataDirectory ?? DefaultStaticDataDirectory,
             outputFilePath ?? DefaultOutputFilePath,
             fromUtc,
             toUtc,

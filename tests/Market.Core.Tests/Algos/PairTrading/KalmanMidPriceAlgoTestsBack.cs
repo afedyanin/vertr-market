@@ -1,6 +1,7 @@
 ﻿using Market.Core.Algos.PairTrading;
 using Market.Core.FileStore;
 using Market.Core.Models;
+using Market.Core.Tests.Stubs;
 using Market.Infrastructure;
 using Market.Infrastructure.Repositories;
 
@@ -15,11 +16,9 @@ public class KalmanMidPriceAlgoTestsBack
 
         try
         {
-            var orderExec = new BacktestOrderExecution(new BacktestExecutionOptions
-            {
-                LotSizeX = 1,
-                LotSizeY = 100,
-            });
+            var orderExec = new BacktestOrderExecution(
+                new TestStaticDataProvider((10, 1m), (12, 100m)),
+                new BacktestExecutionOptions());
             var portfolioManager = new PortfolioRepository();
             var algo = CreateAlgo();
 

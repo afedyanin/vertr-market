@@ -1,4 +1,5 @@
 using Market.Core.Models;
+using Market.Core.Repositories;
 using Market.Infrastructure;
 
 namespace Market.BacktestEngine;
@@ -9,6 +10,7 @@ namespace Market.BacktestEngine;
 public sealed record BacktestRequest(
     IPairTradingAlgo Algo,
     IAsyncEnumerable<OrderBookDepth> Books,
+    IStaticDataProvider StaticDataProvider,
     BacktestExecutionOptions ExecutionOptions,
     DateTime? FromUtc = null,
     DateTime? ToUtc = null);

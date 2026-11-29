@@ -1,5 +1,6 @@
 using Market.Core.Algos.Common;
 using Market.Core.Models;
+using Market.Core.Repositories;
 
 namespace Market.Core.Algos.PairTradingV2;
 
@@ -30,8 +31,8 @@ namespace Market.Core.Algos.PairTradingV2;
 /// minute (default <c>1</c>; <c>0</c> disables random exits).</item>
 /// <item><c>MaxHoldingSeconds</c> — forced close by time
 /// (<c>0</c> — disabled).</item>
-/// <item><c>InitialBeta</c>, <c>LotSizeX</c>, <c>LotSizeY</c>, <c>MaxLots</c> —
-/// leg size ratio and limit.</item>
+/// <item><c>InitialBeta</c>, <c>MaxLots</c> — leg size ratio and limit.
+/// Lot sizes are resolved from <see cref="IStaticDataProvider"/>.</item>
 /// <item><c>RandomSeed</c> — random number generator seed for
 /// reproducible runs. If not specified, it is derived from
 /// <c>StrategyId</c>.</item>
@@ -54,8 +55,14 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
     private DateTime _lastProcessedTimestamp = DateTime.MinValue;
     private DateTime? _entryTimestamp;
 
-    public RandomPairTradingStrategy(AlgoMetadata metadata) : base(metadata)
+    public RandomPairTradingStrategy(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
+        : base(metadata)
     {
+        ArgumentNullException.ThrowIfNull(staticDataProvider);
+
+        _lotSizeX = staticDataProvider.GetLotSize(metadata.AssetX);
+        _lotSizeY = staticDataProvider.GetLotSize(metadata.AssetY);
+
         _entryIntensityPerMinute = GetDouble(AlgoMetadata.Keys.EntryIntensityPerMinute, 1.0);
         _exitIntensityPerMinute = GetDouble(AlgoMetadata.Keys.ExitIntensityPerMinute, 1.0);
         _maxHoldingSeconds = GetDouble(AlgoMetadata.Keys.MaxHoldingSeconds, 0.0);
@@ -85,8 +92,6 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase, IPositionReconcila
                 $"{AlgoMetadata.Keys.InitialBeta} must be positive.");
         }
 
-        _lotSizeX = GetInt(AlgoMetadata.Keys.LotSizeX, 1, min: 1);
-        _lotSizeY = GetInt(AlgoMetadata.Keys.LotSizeY, 1, min: 1);
         _maxLots = GetInt(AlgoMetadata.Keys.MaxLots, 1, min: 1);
 
         _random = new Random(GetOptionalInt(AlgoMetadata.Keys.RandomSeed) ?? DeriveSeed(StrategyId));

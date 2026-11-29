@@ -86,7 +86,9 @@ public class KalmanFilterBasicStrategyTests
         };
 
         // Act
-        var algo = AlgoFactory.Create(metadata);
+        var algo = AlgoFactory.Create(
+            metadata,
+            new TestStaticDataProvider((AssetX, 1m), (AssetY, 1m)));
 
         // Assert
         Assert.That(algo, Is.InstanceOf<KalmanFilterBasicStrategy>());
@@ -99,10 +101,6 @@ public class KalmanFilterBasicStrategyTests
         {
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => CreateStrategy(entryThreshold: 1.0, exitThreshold: 1.0));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateStrategy(lotSizeX: 0));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateStrategy(lotSizeY: 0));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => CreateStrategy(maxLots: 0));
             Assert.Throws<ArgumentOutOfRangeException>(
@@ -651,8 +649,6 @@ public class KalmanFilterBasicStrategyTests
                 [AlgoMetadata.Keys.EntryThreshold] = entryThreshold,
                 [AlgoMetadata.Keys.ExitThreshold] = exitThreshold,
                 [AlgoMetadata.Keys.MaxLots] = maxLots,
-                [AlgoMetadata.Keys.LotSizeX] = lotSizeX,
-                [AlgoMetadata.Keys.LotSizeY] = lotSizeY,
                 [AlgoMetadata.Keys.PriceRatio] = priceRatio,
                 [AlgoMetadata.Keys.Delta] = delta,
                 [AlgoMetadata.Keys.ObsNoise] = obsNoise,
@@ -664,7 +660,9 @@ public class KalmanFilterBasicStrategyTests
             },
         };
 
-        return new KalmanFilterBasicStrategy(metadata);
+        return new KalmanFilterBasicStrategy(
+            metadata,
+            new TestStaticDataProvider((AssetX, lotSizeX), (AssetY, lotSizeY)));
     }
 
     private static List<(double X, double Y)> ToPrices(

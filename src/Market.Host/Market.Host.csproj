@@ -25,4 +25,10 @@
     <ProjectReference Include="..\Market.Infrastructure\Market.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\Market.Gateways.Tinvest\JsonStaticData\*.json"
+          Link="JsonStaticData\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
