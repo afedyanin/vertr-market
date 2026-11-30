@@ -165,8 +165,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
     private (int xQty, int yQty) GetQty(
         PairsKalmanFilter.StepResult stepResult,
         double feePriceX,
-        double feePriceY,
-        DateTime timestamp)
+        double feePriceY)
     {
         var zScore = stepResult.ZScore;
         var absZScore = Math.Abs(zScore);

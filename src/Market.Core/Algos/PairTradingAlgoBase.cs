@@ -10,8 +10,11 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
     protected OrderBookDepth? _lastDepthX;
     protected OrderBookDepth? _lastDepthY;
 
-    protected int _openXQtyLots;
-    protected int _openYQtyLots;
+    protected decimal _requestedXQty;
+    protected decimal _requestedYQty;
+
+    protected decimal _actualXQty;
+    protected decimal _actualYQty;
 
     protected Dictionary<string, double> AlgoParams { get; }
 
@@ -19,7 +22,6 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
     public Asset AssetY { get; }
     public Guid StrategyId { get; }
 
-    public bool HasOpenPosition => _openXQtyLots != 0 || _openYQtyLots != 0;
 
     protected PairTradingAlgoBase(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
     {
@@ -67,14 +69,14 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
     {
         lock (_sync)
         {
-            _openXQtyLots = ToLots(xQty / AssetX.LotSize);
-            _openYQtyLots = ToLots(yQty / AssetY.LotSize);
+            _actualXQty = xQty;
+            _actualYQty = yQty;
 
-            OnAfterReconcile();
+            OnActualQtyChanged();
         }
     }
 
-    protected virtual void OnAfterReconcile()
+    protected virtual void OnActualQtyChanged()
     {
     }
 
