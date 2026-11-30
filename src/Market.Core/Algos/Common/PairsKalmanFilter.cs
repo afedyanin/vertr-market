@@ -9,6 +9,11 @@ public class PairsKalmanFilter
         public double Spread { get; }
         public double ZScore { get; }
 
+        public bool IsFinite => double.IsFinite(Beta)
+            && double.IsFinite(Alpha)
+            && double.IsFinite(Spread)
+            && double.IsFinite(ZScore);
+
         public StepResult(double beta, double alpha, double spread, double zScore)
         {
             Beta = beta;

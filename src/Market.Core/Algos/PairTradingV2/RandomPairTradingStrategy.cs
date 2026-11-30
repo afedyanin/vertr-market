@@ -4,41 +4,6 @@ using Market.Core.Repositories;
 
 namespace Market.Core.Algos.PairTradingV2;
 
-/// <summary>
-/// Random pair strategy: at a given intensity it opens market
-/// pairs (Long X / Short Y or Short X / Long Y) and closes them
-/// at random.
-/// </summary>
-/// <remarks>
-/// <para>
-/// An event is a new book on <see cref="PairTradingAlgoBase.AssetY"/>:
-/// the X book is only remembered, so a single pair of books is not processed
-/// twice. This is the same principle as in
-/// <see cref="KalmanFilterBasicStrategy"/>.
-/// </para>
-/// <para>
-/// The intensity is specified in events per minute and does not depend on the stream rate:
-/// the probability of firing over an interval <c>dt</c> is computed as
-/// <c>1 - exp(-intensity * dt / 60)</c> (Poisson process). Therefore
-/// the strategy behaves the same way on data with different update frequencies.
-/// </para>
-/// <para>
-/// <c>AlgoParams</c> parameters:
-/// <list type="bullet">
-/// <item><c>EntryIntensityPerMinute</c> — average number of pair entries per minute
-/// (default <c>1</c>; <c>0</c> disables entries).</item>
-/// <item><c>ExitIntensityPerMinute</c> — average number of random exits per
-/// minute (default <c>1</c>; <c>0</c> disables random exits).</item>
-/// <item><c>MaxHoldingSeconds</c> — forced close by time
-/// (<c>0</c> — disabled).</item>
-/// <item><c>InitialBeta</c>, <c>MaxLots</c> — leg size ratio and limit.
-/// Lot sizes are resolved from <see cref="IStaticDataProvider"/>.</item>
-/// <item><c>RandomSeed</c> — random number generator seed for
-/// reproducible runs. If not specified, it is derived from
-/// <c>StrategyId</c>.</item>
-/// </list>
-/// </para>
-/// </remarks>
 public class RandomPairTradingStrategy : PairTradingAlgoBase
 {
     private readonly object _sync = new();
@@ -56,38 +21,14 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase
     public RandomPairTradingStrategy(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
         : base(metadata, staticDataProvider)
     {
-        _entryIntensityPerMinute = GetDouble(AlgoMetadata.Keys.EntryIntensityPerMinute, 1.0);
-        _exitIntensityPerMinute = GetDouble(AlgoMetadata.Keys.ExitIntensityPerMinute, 1.0);
-        _maxHoldingSeconds = GetDouble(AlgoMetadata.Keys.MaxHoldingSeconds, 0.0);
-        _beta = GetDouble(AlgoMetadata.Keys.InitialBeta, 1.0);
+        _entryIntensityPerMinute = metadata.GetDouble(AlgoMetadata.Keys.EntryIntensityPerMinute, 1.0);
+        _exitIntensityPerMinute = metadata.GetDouble(AlgoMetadata.Keys.ExitIntensityPerMinute, 1.0);
+        _maxHoldingSeconds = metadata.GetDouble(AlgoMetadata.Keys.MaxHoldingSeconds, 0.0);
+        _beta = metadata.GetDouble(AlgoMetadata.Keys.InitialBeta, 1.0);
+        _maxLots = metadata.GetInt(AlgoMetadata.Keys.MaxLots, 1, min: 1);
+        _random = new Random(metadata.GetOptionalInt(AlgoMetadata.Keys.RandomSeed) ?? DeriveSeed(StrategyId));
 
-        if (_entryIntensityPerMinute < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), _entryIntensityPerMinute,
-                $"{AlgoMetadata.Keys.EntryIntensityPerMinute} must be non-negative.");
-        }
-
-        if (_exitIntensityPerMinute < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), _exitIntensityPerMinute,
-                $"{AlgoMetadata.Keys.ExitIntensityPerMinute} must be non-negative.");
-        }
-
-        if (_maxHoldingSeconds < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), _maxHoldingSeconds,
-                $"{AlgoMetadata.Keys.MaxHoldingSeconds} must be non-negative.");
-        }
-
-        if (_beta <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), _beta,
-                $"{AlgoMetadata.Keys.InitialBeta} must be positive.");
-        }
-
-        _maxLots = GetInt(AlgoMetadata.Keys.MaxLots, 1, min: 1);
-
-        _random = new Random(GetOptionalInt(AlgoMetadata.Keys.RandomSeed) ?? DeriveSeed(StrategyId));
+        ValidateParams(metadata);
     }
 
     public override PairTradingSignal? ProcessBook(OrderBookDepth book)
@@ -225,55 +166,30 @@ public class RandomPairTradingStrategy : PairTradingAlgoBase
     private static int DeriveSeed(Guid strategyId)
         => BitConverter.ToInt32(strategyId.ToByteArray(), 0);
 
-    private double GetDouble(string key, double defaultValue)
+    private void ValidateParams(AlgoMetadata metadata)
     {
-        var value = AlgoParams.GetValueOrDefault(key, defaultValue);
-
-        if (!double.IsFinite(value) || value < 0.0)
+        if (_entryIntensityPerMinute < 0.0)
         {
-            throw new ArgumentOutOfRangeException(nameof(key), value,
-                $"Parameter '{key}' must be a finite non-negative number.");
+            throw new ArgumentOutOfRangeException(nameof(metadata), _entryIntensityPerMinute,
+                $"{AlgoMetadata.Keys.EntryIntensityPerMinute} must be non-negative.");
         }
 
-        return value;
-    }
-
-    private int GetInt(string key, int defaultValue, int min)
-    {
-        var raw = AlgoParams.GetValueOrDefault(key, defaultValue);
-
-        if (!double.IsFinite(raw) || raw != Math.Truncate(raw)
-            || raw < int.MinValue || raw > int.MaxValue)
+        if (_exitIntensityPerMinute < 0.0)
         {
-            throw new ArgumentOutOfRangeException(nameof(key), raw,
-                $"Parameter '{key}' must be an integer.");
+            throw new ArgumentOutOfRangeException(nameof(metadata), _exitIntensityPerMinute,
+                $"{AlgoMetadata.Keys.ExitIntensityPerMinute} must be non-negative.");
         }
 
-        var value = (int)raw;
-
-        if (value < min)
+        if (_maxHoldingSeconds < 0.0)
         {
-            throw new ArgumentOutOfRangeException(nameof(key), value,
-                $"Parameter '{key}' must be >= {min}.");
+            throw new ArgumentOutOfRangeException(nameof(metadata), _maxHoldingSeconds,
+                $"{AlgoMetadata.Keys.MaxHoldingSeconds} must be non-negative.");
         }
 
-        return value;
-    }
-
-    private int? GetOptionalInt(string key)
-    {
-        if (!AlgoParams.TryGetValue(key, out var raw))
+        if (_beta <= 0.0)
         {
-            return null;
+            throw new ArgumentOutOfRangeException(nameof(metadata), _beta,
+                $"{AlgoMetadata.Keys.InitialBeta} must be positive.");
         }
-
-        if (!double.IsFinite(raw) || raw != Math.Truncate(raw)
-            || raw < int.MinValue || raw > int.MaxValue)
-        {
-            throw new ArgumentOutOfRangeException(nameof(key), raw,
-                $"Parameter '{key}' must be an integer.");
-        }
-
-        return (int)raw;
     }
 }

@@ -32,56 +32,21 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
     public KalmanFilterBasicStrategy(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
         : base(metadata, staticDataProvider)
     {
-        ArgumentNullException.ThrowIfNull(staticDataProvider);
-
-        var delta = GetDouble(AlgoMetadata.Keys.Delta, 1e-4);
-        if (delta <= 0.0 || delta >= 1.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), delta,
-                $"{AlgoMetadata.Keys.Delta} must be in the (0, 1) interval.");
-        }
-
-        var obsNoise = GetDouble(AlgoMetadata.Keys.ObsNoise, 1.0);
-        if (obsNoise <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), obsNoise,
-                $"{AlgoMetadata.Keys.ObsNoise} must be positive.");
-        }
-
+        var delta = metadata.GetDouble(AlgoMetadata.Keys.Delta, 1e-4);
+        var obsNoise = metadata.GetDouble(AlgoMetadata.Keys.ObsNoise, 1.0);
         _kalmanFilter = new PairsKalmanFilter(delta, obsNoise);
 
-        _priceRatio = GetDouble(AlgoMetadata.Keys.PriceRatio, 1.0);
-        _maxLots = GetInt(AlgoMetadata.Keys.MaxLots, 10, min: 1);
-        _entryThreshold = GetDouble(AlgoMetadata.Keys.EntryThreshold, 2.0);
-        _exitThreshold = GetDouble(AlgoMetadata.Keys.ExitThreshold, 0.5);
-        _warmupTicks = GetInt(AlgoMetadata.Keys.WarmupTicks, 50, min: 0);
-        _maxHoldingSeconds = GetDouble(AlgoMetadata.Keys.MaxHoldingSeconds, 0.0);
-        _maxAbsZScore = GetDouble(AlgoMetadata.Keys.MaxAbsZScore, 0.0);
-        _feeRateX = GetDouble(AlgoMetadata.Keys.FeeRateX, 0.0);
-        _feeRateY = GetDouble(AlgoMetadata.Keys.FeeRateY, 0.0);
+        _priceRatio = metadata.GetDouble(AlgoMetadata.Keys.PriceRatio, 1.0);
+        _maxLots = metadata.GetInt(AlgoMetadata.Keys.MaxLots, 10, min: 1);
+        _entryThreshold = metadata.GetDouble(AlgoMetadata.Keys.EntryThreshold, 2.0);
+        _exitThreshold = metadata.GetDouble(AlgoMetadata.Keys.ExitThreshold, 0.5);
+        _warmupTicks = metadata.GetInt(AlgoMetadata.Keys.WarmupTicks, 50, min: 0);
+        _maxHoldingSeconds = metadata.GetDouble(AlgoMetadata.Keys.MaxHoldingSeconds, 0.0);
+        _maxAbsZScore = metadata.GetDouble(AlgoMetadata.Keys.MaxAbsZScore, 0.0);
+        _feeRateX = metadata.GetDouble(AlgoMetadata.Keys.FeeRateX, 0.0);
+        _feeRateY = metadata.GetDouble(AlgoMetadata.Keys.FeeRateY, 0.0);
 
-        if (_priceRatio <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), _priceRatio,
-                $"{AlgoMetadata.Keys.PriceRatio} must be positive.");
-        }
-
-        if (_entryThreshold <= 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), _entryThreshold,
-                $"{AlgoMetadata.Keys.EntryThreshold} must be positive.");
-        }
-
-        if (_exitThreshold < 0.0 || _exitThreshold >= _entryThreshold)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), _exitThreshold,
-                $"{AlgoMetadata.Keys.ExitThreshold} must be non-negative and less than the entry threshold.");
-        }
-
-        if (_maxHoldingSeconds < 0.0 || _maxAbsZScore < 0.0 || _feeRateX < 0.0 || _feeRateY < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), "Time stop, Z-stop and fee rates must be non-negative.");
-        }
+        ValidateParams(metadata);
     }
 
     // X is only remembered in the base class. The filter is updated on Y,
@@ -141,7 +106,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         var stepResult = _kalmanFilter.Update(priceY, priceX);
         _processedTicks++;
 
-        if (!IsFinite(stepResult))
+        if (!stepResult.IsFinite)
         {
             // Numerical instability: reset the filter and skip the tick.
             _kalmanFilter.Reset();
@@ -262,44 +227,29 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         return (-xQty, yQty);
     }
 
-    private double GetDouble(string key, double defaultValue)
+    private void ValidateParams(AlgoMetadata metadata)
     {
-        var value = AlgoParams.GetValueOrDefault(key, defaultValue);
-
-        if (!double.IsFinite(value))
+        if (_priceRatio <= 0.0)
         {
-            throw new ArgumentOutOfRangeException(nameof(key), value,
-                $"Parameter '{key}' must be a finite number.");
+            throw new ArgumentOutOfRangeException(nameof(metadata), _priceRatio,
+                $"{AlgoMetadata.Keys.PriceRatio} must be positive.");
         }
 
-        return value;
+        if (_entryThreshold <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(metadata), _entryThreshold,
+                $"{AlgoMetadata.Keys.EntryThreshold} must be positive.");
+        }
+
+        if (_exitThreshold < 0.0 || _exitThreshold >= _entryThreshold)
+        {
+            throw new ArgumentOutOfRangeException(nameof(metadata), _exitThreshold,
+                $"{AlgoMetadata.Keys.ExitThreshold} must be non-negative and less than the entry threshold.");
+        }
+
+        if (_maxHoldingSeconds < 0.0 || _maxAbsZScore < 0.0 || _feeRateX < 0.0 || _feeRateY < 0.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(metadata), "Time stop, Z-stop and fee rates must be non-negative.");
+        }
     }
-
-    private int GetInt(string key, int defaultValue, int min)
-    {
-        var raw = AlgoParams.GetValueOrDefault(key, defaultValue);
-
-        if (!double.IsFinite(raw) || raw != Math.Truncate(raw)
-            || raw < int.MinValue || raw > int.MaxValue)
-        {
-            throw new ArgumentOutOfRangeException(nameof(key), raw,
-                $"Parameter '{key}' must be an integer.");
-        }
-
-        var value = (int)raw;
-
-        if (value < min)
-        {
-            throw new ArgumentOutOfRangeException(nameof(key), value,
-                $"Parameter '{key}' must be >= {min}.");
-        }
-
-        return value;
-    }
-
-    private static bool IsFinite(PairsKalmanFilter.StepResult result)
-        => double.IsFinite(result.Beta)
-            && double.IsFinite(result.Alpha)
-            && double.IsFinite(result.Spread)
-            && double.IsFinite(result.ZScore);
 }
