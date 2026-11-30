@@ -9,11 +9,9 @@ public class Position
     public decimal Quantity { get; private set; } = 0;
     public decimal Price { get; private set; } = 0;
     public decimal Cash { get; private set; } = 0;
-
-    /// <summary>
-    /// Total commission paid on trades for this position.
-    /// </summary>
     public decimal Commission { get; private set; } = 0;
+
+    public int GetQtyLots(int lotSize) => ToLots(Quantity / lotSize);
 
     /// <summary>
     /// Updates the position state when a new trade is executed.
@@ -112,4 +110,8 @@ public class Position
             }
         }
     }
+
+    // Объём в портфеле накапливается из целых лотов, но хранится как decimal.
+    // Округление защищает от накопленной дробной части.
+    private static int ToLots(decimal quantity) => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
 }

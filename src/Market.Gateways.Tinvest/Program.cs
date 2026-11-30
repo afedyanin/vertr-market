@@ -56,6 +56,13 @@ public static class Program
             new UnboundedChannelOptions()
             {
                 SingleWriter = true, // RedisTradingSignalsSubscriberService
+                SingleReader = true, // RiskEngineService
+            }));
+
+        builder.Services.AddSingleton(sp => Channel.CreateUnbounded<OrderRequest>(
+            new UnboundedChannelOptions()
+            {
+                SingleWriter = true, // RiskEngineService
                 SingleReader = true, // OrderExecutionEngineService
             }));
 
@@ -73,6 +80,7 @@ public static class Program
         // Hosted services
         builder.Services.AddHostedService<OrderBooksStreamService>();
         builder.Services.AddHostedService<OrderTradesStreamService>();
+        builder.Services.AddHostedService<RiskEngineService>();
         builder.Services.AddHostedService<OrderExecutionEngineService>();
 
         // Redis 

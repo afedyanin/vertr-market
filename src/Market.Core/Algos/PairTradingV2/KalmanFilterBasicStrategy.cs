@@ -107,13 +107,6 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
             ZScore = stepResult.ZScore,
         };
 
-        signal.Params[SignalParamKeys.PriceX] = priceX;
-        signal.Params[SignalParamKeys.PriceY] = priceY;
-        signal.Params[SignalParamKeys.Alpha] = stepResult.Alpha;
-        signal.Params[SignalParamKeys.Beta] = stepResult.Beta;
-        signal.Params[SignalParamKeys.Spread] = stepResult.Spread;
-        signal.Params[SignalParamKeys.ZScore] = stepResult.ZScore;
-
         return signal;
     }
 

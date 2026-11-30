@@ -26,8 +26,8 @@ public record PairTradingSignal
     [Key(6)]
     public double ZScore { get; set; }
 
-    [Key(7)]
-    public Dictionary<string, double> Params { get; } = [];
+    [IgnoreMember]
+    public DateTime Timestamp => BookX.Timestamp > BookY.Timestamp ? BookX.Timestamp : BookY.Timestamp;
 
     public override string ToString()
     {
@@ -41,19 +41,4 @@ public enum PairTradingSignalType
     LongYShortX = 1,
     LongXShortY = 2,
     Close = 3,
-}
-
-public static class SignalParamKeys
-{
-    public const string PriceX = nameof(PriceX);
-    public const string PriceY = nameof(PriceY);
-    public const string Alpha = nameof(Alpha);
-    public const string Beta = nameof(Beta);
-    public const string Spread = nameof(Spread);
-    public const string ZScore = nameof(ZScore);
-    public const string Sigma = nameof(Sigma);
-    public const string ZScoreBuy = nameof(ZScoreBuy);
-    public const string ZScoreSell = nameof(ZScoreSell);
-    public const string HalfLifeSeconds = nameof(HalfLifeSeconds);
-    public const string IsCointegrated = nameof(IsCointegrated);
 }

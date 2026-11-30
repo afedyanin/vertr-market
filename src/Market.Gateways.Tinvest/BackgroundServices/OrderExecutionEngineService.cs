@@ -98,22 +98,13 @@ public sealed class OrderExecutionEngineService : BackgroundService
         {
             await foreach (var request in _requestsReader.ReadAllAsync(cancellationToken))
             {
-                if (!IsSignalFresh(request))
-                {
-                    _logger.LogWarning(
-                        "Stale trading signal skipped. StrategyId={StrategyId} BookTimestamp={BookTimestamp}",
-                        request.StrategyId,
-                        request.Timestamp);
-                    continue;
-                }
-
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
                     _logger.LogDebug("Order request received: {Request}", request);
                 }
 
                 var previous = _strategyTails.GetValueOrDefault(request.StrategyId) ?? Task.CompletedTask;
-                var current = ProcessSignalAfterAsync(previous, request, cancellationToken);
+                var current = ProcessRequestAfterAsync(previous, request, cancellationToken);
                 _strategyTails[request.StrategyId] = current;
             }
         }
@@ -128,7 +119,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
     /// Processes signals of one strategy sequentially: the next one waits
     /// for the previous one to finish so a position is not opened twice.
     /// </summary>
-    private async Task ProcessSignalAfterAsync(
+    private async Task ProcessRequestAfterAsync(
         Task previous,
         OrderRequest request,
         CancellationToken cancellationToken)
@@ -154,25 +145,6 @@ public sealed class OrderExecutionEngineService : BackgroundService
             _logger.LogError(ex, "Cannot post orders. StrategyId={StrategyId}", request.StrategyId);
         }
     }
-
-    private bool IsSignalFresh(OrderRequest request)
-    {
-        var maxAge = _tinvestSettings.SignalMaxAge;
-
-        if (maxAge <= TimeSpan.Zero || request.Timestamp == default)
-        {
-            return true;
-        }
-
-        return DateTimeOffset.UtcNow - ToUtc(request.Timestamp) <= maxAge;
-    }
-
-    private static DateTimeOffset ToUtc(DateTime value) => value.Kind switch
-    {
-        DateTimeKind.Utc => new DateTimeOffset(value),
-        DateTimeKind.Local => new DateTimeOffset(value.ToUniversalTime()),
-        _ => new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc)),
-    };
 
     private async Task HandleOrderTrades(CancellationToken cancellationToken)
     {

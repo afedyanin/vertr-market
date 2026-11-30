@@ -22,16 +22,9 @@ public class TinvestSettings
 
     public string AccountId { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Timeout of a T-Invest request to place or cancel an order.
-    /// <see cref="TimeSpan.Zero"/> disables the timeout.
-    /// </summary>
     public TimeSpan OrderRequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>
-    /// Maximum age of a trading signal. Stale signals are
-    /// discarded so as not to enter on a spread that has already moved.
-    /// <see cref="TimeSpan.Zero"/> disables the check.
-    /// </summary>
     public TimeSpan SignalMaxAge { get; set; } = TimeSpan.FromSeconds(5);
+
+    public double FeeRate { get; set; } = 0.0;
 }
