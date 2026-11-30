@@ -22,7 +22,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
     private static readonly TimeSpan OrderMappingTtl = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(1);
 
-    private readonly ChannelReader<PairTradingSignal> _signalsReader;
+    private readonly ChannelReader<OrderRequest> _requestsReader;
     private readonly ChannelReader<OrderTrades> _orderTradesReader;
     private readonly ChannelWriter<MyTrade> _myTradesWriter;
     private readonly IStaticDataProvider _staticDataProvider;
@@ -50,7 +50,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
 
     public OrderExecutionEngineService(
         IConnectionMultiplexer redis,
-        Channel<PairTradingSignal> signalsChannel,
+        Channel<OrderRequest> requestsChannel,
         Channel<OrderTrades> orderTradesChannel,
         Channel<MyTrade> tradesChannel,
         IOptions<TinvestSettings> tinvestOptions,
@@ -59,7 +59,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
         IHostApplicationLifetime lifetime,
         ILoggerFactory loggerFactory)
     {
-        _signalsReader = signalsChannel.Reader;
+        _requestsReader = requestsChannel.Reader;
         _orderTradesReader = orderTradesChannel.Reader;
         _myTradesWriter = tradesChannel.Writer;
         _tinvestSettings = tinvestOptions.Value;
@@ -96,25 +96,25 @@ public sealed class OrderExecutionEngineService : BackgroundService
     {
         try
         {
-            await foreach (var signal in _signalsReader.ReadAllAsync(cancellationToken))
+            await foreach (var request in _requestsReader.ReadAllAsync(cancellationToken))
             {
-                if (!IsSignalFresh(signal))
+                if (!IsSignalFresh(request))
                 {
                     _logger.LogWarning(
                         "Stale trading signal skipped. StrategyId={StrategyId} BookTimestamp={BookTimestamp}",
-                        signal.StrategyId,
-                        signal.BookY.Timestamp);
+                        request.StrategyId,
+                        request.Timestamp);
                     continue;
                 }
 
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    _logger.LogDebug("Trading signal received: {Signal}", signal);
+                    _logger.LogDebug("Order request received: {Request}", request);
                 }
 
-                var previous = _strategyTails.GetValueOrDefault(signal.StrategyId) ?? Task.CompletedTask;
-                var current = ProcessSignalAfterAsync(previous, signal, cancellationToken);
-                _strategyTails[signal.StrategyId] = current;
+                var previous = _strategyTails.GetValueOrDefault(request.StrategyId) ?? Task.CompletedTask;
+                var current = ProcessSignalAfterAsync(previous, request, cancellationToken);
+                _strategyTails[request.StrategyId] = current;
             }
         }
         finally
@@ -130,7 +130,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
     /// </summary>
     private async Task ProcessSignalAfterAsync(
         Task previous,
-        PairTradingSignal signal,
+        OrderRequest request,
         CancellationToken cancellationToken)
     {
         try
@@ -144,27 +144,27 @@ public sealed class OrderExecutionEngineService : BackgroundService
 
         try
         {
-            await PostOrders(signal, cancellationToken).ConfigureAwait(false);
+            await PostOrders(request, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Cannot post orders. StrategyId={StrategyId}", signal.StrategyId);
+            _logger.LogError(ex, "Cannot post orders. StrategyId={StrategyId}", request.StrategyId);
         }
     }
 
-    private bool IsSignalFresh(PairTradingSignal signal)
+    private bool IsSignalFresh(OrderRequest request)
     {
         var maxAge = _tinvestSettings.SignalMaxAge;
 
-        if (maxAge <= TimeSpan.Zero || signal.BookY.Timestamp == default)
+        if (maxAge <= TimeSpan.Zero || request.Timestamp == default)
         {
             return true;
         }
 
-        return DateTimeOffset.UtcNow - ToUtc(signal.BookY.Timestamp) <= maxAge;
+        return DateTimeOffset.UtcNow - ToUtc(request.Timestamp) <= maxAge;
     }
 
     private static DateTimeOffset ToUtc(DateTime value) => value.Kind switch
@@ -223,15 +223,15 @@ public sealed class OrderExecutionEngineService : BackgroundService
         }
     }
 
-    private async Task PostOrders(PairTradingSignal signal, CancellationToken cancellationToken)
+    private async Task PostOrders(OrderRequest request, CancellationToken cancellationToken)
     {
-        if (!TryCreateLegs(signal, out var legs))
+        if (!TryCreateLegs(request, out var legs))
         {
             return;
         }
 
         var results = await Task
-            .WhenAll(legs.Select(leg => PostOrderAsync(leg, signal.StrategyId, cancellationToken)))
+            .WhenAll(legs.Select(leg => PostOrderAsync(leg, request.StrategyId, cancellationToken)))
             .ConfigureAwait(false);
 
         var succeeded = results.Where(r => r.Outcome == LegOutcome.Succeeded).ToArray();
@@ -246,7 +246,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
         {
             _logger.LogError(
                 "Both order legs failed. StrategyId={StrategyId} Reasons={Reasons}",
-                signal.StrategyId,
+                request.StrategyId,
                 string.Join("; ", failed.Select(f => f.Error)));
             return;
         }
@@ -257,39 +257,39 @@ public sealed class OrderExecutionEngineService : BackgroundService
             // double the position. Manual intervention is required.
             _logger.LogCritical(
                 "One leg failed while the other has unknown state; automatic hedging is unsafe. StrategyId={StrategyId}. Manual intervention required.",
-                signal.StrategyId);
+                request.StrategyId);
             _lifetime.StopApplication();
             return;
         }
 
         _logger.LogCritical(
             "One order leg failed; closing the executed leg. StrategyId={StrategyId} FailedAsset={FailedAsset}",
-            signal.StrategyId,
+            request.StrategyId,
             failed[0].Leg.Asset.Id);
 
         foreach (var result in succeeded)
         {
-            await CompensateAsync(result, signal.StrategyId, cancellationToken).ConfigureAwait(false);
+            await CompensateAsync(result, request.StrategyId, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private bool TryCreateLegs(PairTradingSignal signal, out LegRequest[] legs)
+    private bool TryCreateLegs(OrderRequest request, out LegRequest[] legs)
     {
         legs = [];
 
-        if (!PairSignalValidator.TryValidate(signal.XQtyLots, signal.YQtyLots, out var error))
+        if (!PairSignalValidator.TryValidate(request.XQtyLots, request.YQtyLots, out var error))
         {
             _logger.LogError(
                 "Invalid trading signal. StrategyId={StrategyId} Reason={Reason} XQty={XQty} YQty={YQty}",
-                signal.StrategyId,
+                request.StrategyId,
                 error,
-                signal.XQtyLots,
-                signal.YQtyLots);
+                request.XQtyLots,
+                request.YQtyLots);
             return false;
         }
 
-        var assetX = _staticDataProvider.GetByAssetId(signal.BookX.AssetId);
-        var assetY = _staticDataProvider.GetByAssetId(signal.BookY.AssetId);
+        var assetX = request.AssetX;
+        var assetY = request.AssetY;
 
         if (assetX is null || assetY is null
             || string.IsNullOrWhiteSpace(assetX.ExternalId)
@@ -297,30 +297,30 @@ public sealed class OrderExecutionEngineService : BackgroundService
         {
             _logger.LogError(
                 "Cannot resolve both assets of the pair; signal skipped. StrategyId={StrategyId} AssetX={AssetX} AssetY={AssetY}",
-                signal.StrategyId,
-                signal.BookX.AssetId,
-                signal.BookY.AssetId);
+                request.StrategyId,
+                request.AssetX.Id,
+                request.AssetY.Id);
             return false;
         }
 
-        var timestamp = signal.BookY.Timestamp;
+        var timestamp = request.Timestamp;
 
         legs =
         [
             new LegRequest(
                 CreateMarketRequest(
-                    signal.XQtyLots,
+                    request.XQtyLots,
                     assetX,
-                    OrderIdFactory.Create(signal.StrategyId, timestamp, assetX.Id, signal.XQtyLots)),
+                    OrderIdFactory.Create(request.StrategyId, timestamp, assetX.Id, request.XQtyLots)),
                 assetX,
-                signal.XQtyLots),
+                request.XQtyLots),
             new LegRequest(
                 CreateMarketRequest(
-                    signal.YQtyLots,
+                    request.YQtyLots,
                     assetY,
-                    OrderIdFactory.Create(signal.StrategyId, timestamp, assetY.Id, signal.YQtyLots)),
+                    OrderIdFactory.Create(request.StrategyId, timestamp, assetY.Id, request.YQtyLots)),
                 assetY,
-                signal.YQtyLots),
+                request.YQtyLots),
         ];
 
         return true;

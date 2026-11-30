@@ -16,7 +16,6 @@ public class PairTradingStrategyService : BackgroundService, IAsyncDisposable
 
     private readonly IAlgoMetadataRepository _algoMetadataRepository;
     private readonly IStrategyRegistry _strategyRegistry;
-    private readonly IStaticDataProvider _staticDataProvider;
     private readonly OrderBooksTopic _orderBooksTopic;
     private readonly ChannelWriter<PairTradingSignal> _signalWriter;
     private readonly ILoggerFactory _loggerFactory;
@@ -29,14 +28,12 @@ public class PairTradingStrategyService : BackgroundService, IAsyncDisposable
     public PairTradingStrategyService(
         IAlgoMetadataRepository algoMetadataRepository,
         IStrategyRegistry strategyRegistry,
-        IStaticDataProvider staticDataProvider,
         Channel<OrderBookDepth> orderBookChannel,
         Channel<PairTradingSignal> signalsChannel,
         ILoggerFactory loggerFactory)
     {
         _algoMetadataRepository = algoMetadataRepository;
         _strategyRegistry = strategyRegistry;
-        _staticDataProvider = staticDataProvider;
         _algoMetadataRepository.OnSaved += OnAlgoSaved;
         _algoMetadataRepository.OnDeleted += OnAlgoDeleted;
 
@@ -122,7 +119,7 @@ public class PairTradingStrategyService : BackgroundService, IAsyncDisposable
     private void StartStrategyTask(AlgoMetadata algoMeta)
     {
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_stoppingToken);
-        var algo = AlgoFactory.Create(algoMeta, _staticDataProvider);
+        var algo = AlgoFactory.Create(algoMeta);
         var reader = _orderBooksTopic.Subscribe();
         var wrapper = new PairTradingStrategyWrapper(algo, reader, _signalWriter, _loggerFactory);
         var task = wrapper.ExecuteAsync(cts.Token);

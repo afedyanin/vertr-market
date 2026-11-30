@@ -3,6 +3,7 @@
 public record class Asset
 {
     public ushort Id { get; init; }
+    public int MaxLots { get; init; } = 10;
     public string? ExternalId { get; init; }
     public string? Isin { get; init; }
     public string Ticker { get; init; } = string.Empty;

@@ -102,6 +102,9 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
             BookX = _lastDepthX,
             BookY = _lastDepthY,
             SignalType = signalType,
+            Beta = stepResult.Beta,
+            Spread = stepResult.Spread,
+            ZScore = stepResult.ZScore,
         };
 
         signal.Params[SignalParamKeys.PriceX] = priceX;

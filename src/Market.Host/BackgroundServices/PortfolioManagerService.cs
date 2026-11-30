@@ -46,8 +46,8 @@ public class PortfolioManagerService : BackgroundService
 
                         if (strategy != null)
                         {
-                            var xQty = portfolio.Get(strategy.AssetX.Id)?.Quantity ?? 0m;
-                            var yQty = portfolio.Get(strategy.AssetY.Id)?.Quantity ?? 0m;
+                            var xQty = portfolio.Get(strategy.AssetX)?.Quantity ?? 0m;
+                            var yQty = portfolio.Get(strategy.AssetY)?.Quantity ?? 0m;
 
                             // TODO: Fix partial update
                             strategy.ReconcilePosition(xQty, yQty);

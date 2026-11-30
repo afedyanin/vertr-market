@@ -17,7 +17,16 @@ public record PairTradingSignal
     [Key(3)]
     public PairTradingSignalType SignalType { get; set; }
 
+    [Key(4)]
+    public double Beta { get; set; }
+
     [Key(5)]
+    public double Spread { get; set; }
+
+    [Key(6)]
+    public double ZScore { get; set; }
+
+    [Key(7)]
     public Dictionary<string, double> Params { get; } = [];
 
     public override string ToString()
