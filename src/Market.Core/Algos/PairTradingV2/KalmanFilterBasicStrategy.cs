@@ -1,15 +1,10 @@
 ﻿using Market.Core.Algos.Common;
 using Market.Core.Models;
-using Market.Core.Repositories;
 
 namespace Market.Core.Algos.PairTradingV2;
 
 /// <summary>
 /// Basic Kalman filter pair trading strategy.
-///
-/// Model: <c>PriceY = Beta * PriceX + Alpha</c>. The filter is updated only
-/// on the Y event (the dependent leg); X is used as the last known price.
-/// This prevents the filter from being updated twice for the same pair of books.
 /// </summary>
 public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 {
@@ -17,34 +12,23 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 
     private readonly double _entryThreshold;
     private readonly double _exitThreshold;
-    private readonly int _maxLots;
-    private readonly double _priceRatio;
     private readonly int _warmupTicks;
-    private readonly double _maxHoldingSeconds;
-    private readonly double _maxAbsZScore;
-    private readonly double _feeRateX;
-    private readonly double _feeRateY;
+    private readonly double _priceRatio;
 
     private DateTime _lastProcessedTimestamp = DateTime.MinValue;
-    private int _processedTicks;
-    private DateTime? _entryTimestamp;
 
-    public KalmanFilterBasicStrategy(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
-        : base(metadata, staticDataProvider)
+    private int _processedTicks;
+
+    public KalmanFilterBasicStrategy(AlgoMetadata metadata) : base(metadata)
     {
         var delta = metadata.GetDouble(AlgoMetadata.Keys.Delta, 1e-4);
         var obsNoise = metadata.GetDouble(AlgoMetadata.Keys.ObsNoise, 1.0);
         _kalmanFilter = new PairsKalmanFilter(delta, obsNoise);
 
         _priceRatio = metadata.GetDouble(AlgoMetadata.Keys.PriceRatio, 1.0);
-        _maxLots = metadata.GetInt(AlgoMetadata.Keys.MaxLots, 10, min: 1);
         _entryThreshold = metadata.GetDouble(AlgoMetadata.Keys.EntryThreshold, 2.0);
         _exitThreshold = metadata.GetDouble(AlgoMetadata.Keys.ExitThreshold, 0.5);
         _warmupTicks = metadata.GetInt(AlgoMetadata.Keys.WarmupTicks, 50, min: 0);
-        _maxHoldingSeconds = metadata.GetDouble(AlgoMetadata.Keys.MaxHoldingSeconds, 0.0);
-        _maxAbsZScore = metadata.GetDouble(AlgoMetadata.Keys.MaxAbsZScore, 0.0);
-        _feeRateX = metadata.GetDouble(AlgoMetadata.Keys.FeeRateX, 0.0);
-        _feeRateY = metadata.GetDouble(AlgoMetadata.Keys.FeeRateY, 0.0);
 
         ValidateParams(metadata);
     }
@@ -55,23 +39,13 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 
     protected override PairTradingSignal? ProcessTickY() => ProcessTick();
 
-    protected override void OnAfterReconcile()
-    {
-        if (!HasOpenPosition)
-        {
-            _entryTimestamp = null;
-        }
-    }
-
     private PairTradingSignal? ProcessTick()
     {
-        // No calculation is possible until data for both instruments has been received.
         if (_lastDepthX is null || _lastDepthY is null)
         {
             return null;
         }
 
-        // Guard against re-processing the same Y event.
         if (_lastDepthY.Timestamp <= _lastProcessedTimestamp)
         {
             return null;
@@ -80,8 +54,6 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         var rawPriceX = _lastDepthX.MidPrice;
         var rawPriceY = _lastDepthY.MidPrice;
 
-        // OrderBookDepth.IsValid only checks that the sides are present, but not
-        // that the prices are finite and positive.
         if (rawPriceX is not > 0 || !double.IsFinite(rawPriceX.Value))
         {
             return null;
@@ -108,7 +80,6 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 
         if (!stepResult.IsFinite)
         {
-            // Numerical instability: reset the filter and skip the tick.
             _kalmanFilter.Reset();
             return null;
         }
@@ -118,26 +89,19 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
             return null;
         }
 
-        var timestamp = _lastDepthY.Timestamp > _lastDepthX.Timestamp
-            ? _lastDepthY.Timestamp
-            : _lastDepthX.Timestamp;
+        var signalType = GetSignalType(stepResult);
 
-        (var xQty, var yQty) = GetQty(stepResult, rawPriceX.Value, priceY, timestamp);
-
-        if (xQty == 0 && yQty == 0)
+        if (signalType == PairTradingSignalType.Nop)
         {
             return null;
         }
-
-        var wasFlat = !HasOpenPosition;
 
         var signal = new PairTradingSignal
         {
             StrategyId = StrategyId,
             BookX = _lastDepthX,
             BookY = _lastDepthY,
-            XQtyLots = xQty,
-            YQtyLots = yQty,
+            SignalType = signalType,
         };
 
         signal.Params[SignalParamKeys.PriceX] = priceX;
@@ -147,83 +111,30 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         signal.Params[SignalParamKeys.Spread] = stepResult.Spread;
         signal.Params[SignalParamKeys.ZScore] = stepResult.ZScore;
 
-        _openXQtyLots += xQty;
-        _openYQtyLots += yQty;
-
-        if (wasFlat && HasOpenPosition)
-        {
-            _entryTimestamp = timestamp;
-        }
-        else if (!HasOpenPosition)
-        {
-            _entryTimestamp = null;
-        }
-
         return signal;
     }
 
-    private (int xQty, int yQty) GetQty(
-        PairsKalmanFilter.StepResult stepResult,
-        double feePriceX,
-        double feePriceY)
+    private PairTradingSignalType GetSignalType(PairsKalmanFilter.StepResult stepResult)
     {
         var zScore = stepResult.ZScore;
-        var absZScore = Math.Abs(zScore);
 
-        if (HasOpenPosition)
+        if (Math.Abs(zScore) < _exitThreshold)
         {
-            // Do not close a position with the same event that opened it.
-            var isNewEvent = _entryTimestamp is null || timestamp > _entryTimestamp.Value;
-            var normalExit = absZScore < _exitThreshold;
-            var timeStop = _maxHoldingSeconds > 0.0
-                && _entryTimestamp is not null
-                && (timestamp - _entryTimestamp.Value).TotalSeconds >= _maxHoldingSeconds;
-            var zStop = _maxAbsZScore > 0.0 && absZScore >= _maxAbsZScore;
-
-            if (isNewEvent && (normalExit || timeStop || zStop))
-            {
-                // Spread returned to normal / stop triggered — close the position
-                return (-_openXQtyLots, -_openYQtyLots);
-            }
-
-            return (0, 0);
-        }
-
-        if (absZScore <= _entryThreshold || stepResult.Beta <= 0.0)
-        {
-            return (0, 0);
-        }
-
-        (var xQty, var yQty) = ApproximateLotCalculator.CalculateLots(
-            stepResult.Beta,
-            AssetX.LotSize,
-            AssetY.LotSize,
-            _maxLots);
-
-        if (xQty <= 0 || yQty <= 0)
-        {
-            return (0, 0);
-        }
-
-        // The expected profit from the spread reverting must cover the commissions.
-        var expectedProfit = Math.Abs(stepResult.Spread) * yQty * AssetY.LotSize;
-
-        var fees = _feeRateX * xQty * AssetX.LotSize * feePriceX
-            + _feeRateY * yQty * AssetY.LotSize * feePriceY;
-
-        if (expectedProfit <= fees)
-        {
-            return (0, 0);
+            // Спред вернулся в норму, фиксируем прибыль
+            return PairTradingSignalType.Close;
         }
 
         if (zScore > _entryThreshold)
         {
-            // Y is expensive relative to X: Long X, Short Y
-            return (xQty, -yQty);
+            return PairTradingSignalType.LongXShortY;
+        }
+        else if (zScore < -_entryThreshold)
+        {
+            // Y is cheap relative to X: Short X, Long Y
+            return PairTradingSignalType.LongYShortX;
         }
 
-        // Y is cheap relative to X: Short X, Long Y
-        return (-xQty, yQty);
+        return PairTradingSignalType.Nop;
     }
 
     private void ValidateParams(AlgoMetadata metadata)
@@ -244,11 +155,6 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         {
             throw new ArgumentOutOfRangeException(nameof(metadata), _exitThreshold,
                 $"{AlgoMetadata.Keys.ExitThreshold} must be non-negative and less than the entry threshold.");
-        }
-
-        if (_maxHoldingSeconds < 0.0 || _maxAbsZScore < 0.0 || _feeRateX < 0.0 || _feeRateY < 0.0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(metadata), "Time stop, Z-stop and fee rates must be non-negative.");
         }
     }
 }

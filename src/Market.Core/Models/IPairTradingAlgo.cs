@@ -3,9 +3,8 @@
 public interface IPairTradingAlgo
 {
     public Guid StrategyId { get; }
-    public Asset AssetX { get; }
-    public Asset AssetY { get; }
+    public ushort AssetX { get; }
+    public ushort AssetY { get; }
 
     public PairTradingSignal? ProcessBook(OrderBookDepth book);
-    void ReconcilePosition(decimal xQty, decimal yQty);
 }

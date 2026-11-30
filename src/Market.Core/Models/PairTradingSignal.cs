@@ -15,18 +15,23 @@ public record PairTradingSignal
     public required OrderBookDepth BookY { get; set; }
 
     [Key(3)]
-    public int XQtyLots { get; set; }
-
-    [Key(4)]
-    public int YQtyLots { get; set; }
+    public PairTradingSignalType SignalType { get; set; }
 
     [Key(5)]
     public Dictionary<string, double> Params { get; } = [];
 
     public override string ToString()
     {
-        return $"StrategyId={StrategyId} AssetX[Id={BookX.AssetId};Qty={XQtyLots}] AssetY[Id={BookY.AssetId};Qty={YQtyLots}]";
+        return $"StrategyId={StrategyId} AssetX[Id={BookX.AssetId}; AssetY[Id={BookY.AssetId}; SignalType={SignalType}]";
     }
+}
+
+public enum PairTradingSignalType
+{
+    Nop = 0,
+    LongYShortX = 1,
+    LongXShortY = 2,
+    Close = 3,
 }
 
 public static class SignalParamKeys

@@ -1,5 +1,4 @@
 ﻿using Market.Core.Models;
-using Market.Core.Repositories;
 
 namespace Market.Core.Algos;
 
@@ -10,24 +9,17 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
     protected OrderBookDepth? _lastDepthX;
     protected OrderBookDepth? _lastDepthY;
 
-    protected decimal _requestedXQty;
-    protected decimal _requestedYQty;
-
-    protected decimal _actualXQty;
-    protected decimal _actualYQty;
-
     protected Dictionary<string, double> AlgoParams { get; }
 
-    public Asset AssetX { get; }
-    public Asset AssetY { get; }
+    public ushort AssetX { get; }
+    public ushort AssetY { get; }
+
     public Guid StrategyId { get; }
 
-
-    protected PairTradingAlgoBase(AlgoMetadata metadata, IStaticDataProvider staticDataProvider)
+    protected PairTradingAlgoBase(AlgoMetadata metadata)
     {
-        AssetX = staticDataProvider.GetByAssetId(metadata.AssetX) ?? throw new InvalidOperationException($"Cannot find asset with id={metadata.AssetX}");
-        AssetY = staticDataProvider.GetByAssetId(metadata.AssetY) ?? throw new InvalidOperationException($"Cannot find asset with id={metadata.AssetY}");
-
+        AssetX = metadata.AssetX;
+        AssetY = metadata.AssetY;
         StrategyId = metadata.StrategyId;
         AlgoParams = metadata.AlgoParams;
     }
@@ -41,12 +33,12 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
                 return null;
             }
 
-            if (book.AssetId == AssetX.Id)
+            if (book.AssetId == AssetX)
             {
                 _lastDepthX = book;
                 return ProcessTickX();
             }
-            else if (book.AssetId == AssetY.Id)
+            else if (book.AssetId == AssetY)
             {
                 _lastDepthY = book;
                 return ProcessTickY();
@@ -58,31 +50,6 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
         }
     }
 
-    /// <summary>
-    /// Reconciles the internal position with the actual portfolio position.
-    /// Call it after orders are filled/rejected so that the exit is sized
-    /// from the real volume rather than from the strategy's intent.
-    /// </summary>
-    /// <param name="xQty">Actual position in asset X, in pieces.</param>
-    /// <param name="yQty">Actual position in asset Y, in pieces.</param>
-    public void ReconcilePosition(decimal xQty, decimal yQty)
-    {
-        lock (_sync)
-        {
-            _actualXQty = xQty;
-            _actualYQty = yQty;
-
-            OnActualQtyChanged();
-        }
-    }
-
-    protected virtual void OnActualQtyChanged()
-    {
-    }
-
     protected abstract PairTradingSignal? ProcessTickX();
     protected abstract PairTradingSignal? ProcessTickY();
-
-    private static int ToLots(decimal quantity)
-        => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
 }

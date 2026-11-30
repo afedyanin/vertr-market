@@ -25,7 +25,7 @@ public class PairTradingStrategyWrapper
 
     public async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation($"Order Book Pair Trading Strategy wrapper started. AssetX={_algo.AssetX.Id} AssetY={_algo.AssetY.Id}");
+        _logger.LogInformation($"Order Book Pair Trading Strategy wrapper started. AssetX={_algo.AssetX} AssetY={_algo.AssetY}");
 
         try
         {
@@ -33,8 +33,8 @@ public class PairTradingStrategyWrapper
             {
                 while (_reader.TryRead(out var orderBook))
                 {
-                    if (orderBook.AssetId != _algo.AssetX.Id &&
-                        orderBook.AssetId != _algo.AssetY.Id)
+                    if (orderBook.AssetId != _algo.AssetX &&
+                        orderBook.AssetId != _algo.AssetY)
                     {
                         continue;
                     }

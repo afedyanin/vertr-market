@@ -1,24 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <Compile Remove="Algos\PairTrading\DummyRandomAlgo.cs" />
-    <Compile Remove="Algos\PairTrading\DynamicKalmanMidPriceAlgo.cs" />
-    <Compile Remove="Algos\PairTrading\DynamicKalmanVwapAlgo.cs" />
-    <Compile Remove="Algos\PairTrading\HftFeesEngine.cs" />
-    <Compile Remove="Algos\PairTrading\KalmanHalfLifeMidPriceAlgo.cs" />
-    <Compile Remove="Algos\PairTrading\KalmanMidPriceAlgo.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.10.0" />
     <PackageReference Include="StackExchange.Redis" Version="3.3.0" />
 	<PackageReference Include="MessagePack" Version="3.1.9" />	  
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Algos\PairTrading\" />
   </ItemGroup>
 
 </Project>
