@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Market.Core.Models;
 
-namespace Market.Infrastructure.Execution;
+namespace Market.Core.TradeProcessing;
 
 /// <summary>
 /// Buffer for trades that arrived before the
@@ -39,9 +39,6 @@ public sealed class PendingTradeBuffer
         _timeProvider = timeProvider ?? TimeProvider.System;
         _entries = new ConcurrentDictionary<string, PendingTradeEntry>(StringComparer.Ordinal);
     }
-
-    /// <summary>Number of orders awaiting a mapping.</summary>
-    public int Count => _entries.Count;
 
     /// <summary>Adds trades and returns a handle for subsequent draining.</summary>
     public PendingTradeEntry Add(string orderId, IEnumerable<MyTrade> trades)

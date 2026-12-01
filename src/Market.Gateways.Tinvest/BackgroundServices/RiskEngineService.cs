@@ -1,6 +1,7 @@
 ﻿using System.Threading.Channels;
 using Market.Core;
 using Market.Core.Models;
+using Market.Core.OrderProcessing;
 using Market.Core.Repositories;
 using Microsoft.Extensions.Options;
 
@@ -10,7 +11,7 @@ namespace Market.Gateways.Tinvest.BackgroundServices;
 public class RiskEngineService : BackgroundService
 {
     private readonly ChannelReader<PairTradingSignal> _signalsReader;
-    private readonly ChannelWriter<OrderRequest> _requestsWriter;
+    private readonly ChannelWriter<PostOrderRequest> _requestsWriter;
     private readonly TinvestSettings _tinvestSettings;
 
     private readonly RiskEngine _riskEngine;
@@ -20,7 +21,7 @@ public class RiskEngineService : BackgroundService
 
     public RiskEngineService(
         Channel<PairTradingSignal> signalsChannel,
-        Channel<OrderRequest> requestsChannel,
+        Channel<PostOrderRequest> requestsChannel,
         IOptions<TinvestSettings> tinvestOptions,
         IPortfolioRepository portfolioRepository,
         IStaticDataProvider staticDataProvider,
@@ -55,9 +56,7 @@ public class RiskEngineService : BackgroundService
                     _logger.LogDebug("Trading signal received: {Signal}", signal);
                 }
 
-                var request = _riskEngine.HandleTradingSignal(signal);
-
-                if (request is not null)
+                foreach (var request in _riskEngine.HandleTradingSignal(signal))
                 {
                     _requestsWriter.TryWrite(request);
                 }

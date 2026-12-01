@@ -59,7 +59,7 @@ public static class Program
                 SingleReader = true, // RiskEngineService
             }));
 
-        builder.Services.AddSingleton(sp => Channel.CreateUnbounded<OrderRequest>(
+        builder.Services.AddSingleton(sp => Channel.CreateUnbounded<Core.OrderProcessing.PostOrderRequest>(
             new UnboundedChannelOptions()
             {
                 SingleWriter = true, // RiskEngineService

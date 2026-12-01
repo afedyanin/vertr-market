@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Market.ApiClient.Dtos;
+using Market.Core.Repositories;
+using Market.Gateways.Tinvest.Helpers;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Tinkoff.InvestApi;
-using Tinkoff.InvestApi.V1;
 
 namespace Market.Gateways.Tinvest.Controllers;
 
@@ -12,42 +14,50 @@ public class OrdersController : ControllerBase
     private readonly TinvestSettings _tinvestSettings;
     private readonly InvestApiClient _apiClient;
 
+    private readonly IStaticDataProvider _staticDataProvider;
+
 
     public OrdersController(
+        IStaticDataProvider staticDataProvider,
         IOptions<TinvestSettings> tinvestOptions,
         InvestApiClient apiClient)
     {
         _tinvestSettings = tinvestOptions.Value;
+        _staticDataProvider = staticDataProvider;
         _apiClient = apiClient;
     }
 
     [HttpPost]
-    public async Task<IActionResult> PostOrder(Core.Models.PostOrderRequest request)
+    public async Task<IActionResult> PostOrder(PostOrderDto dto)
     {
-        if (request.QtyLots == 0)
+        var asset = _staticDataProvider.GetByAssetId(dto.AssetId);
+
+        if (asset == null)
+        {
+            return BadRequest($"Asset with Id={dto.AssetId} is not found.");
+        }
+
+        if (dto.QtyLots == 0)
         {
             return BadRequest($"QtyLost must be non zero.");
         }
 
-        if (request.Price < decimal.Zero)
+        if (dto.Price < decimal.Zero)
         {
             return BadRequest($"Price must be positive.");
         }
 
-        var postOrderRequest = new PostOrderRequest
+        var request = new Core.OrderProcessing.PostOrderRequest
         {
-            AccountId = _tinvestSettings.AccountId,
-            OrderId = request.RequestId.ToString(),
-            InstrumentId = request.InstrumentId.ToString(),
-            Quantity = Math.Abs(request.QtyLots),
-            Price = request.Price,
-            Direction = request.QtyLots > 0 ? OrderDirection.Buy : OrderDirection.Sell,
-            OrderType = request.Price == decimal.Zero ? OrderType.Market : OrderType.Limit,
-            TimeInForce = TimeInForceType.TimeInForceUnspecified,
-            PriceType = PriceType.Unspecified,
-            ConfirmMarginTrade = false,
+            Asset = asset,
+            Price = dto.Price,
+            QtyLots = dto.QtyLots,
+            RequestId = Guid.NewGuid(),
+            StrategyId = Guid.NewGuid(),
+            Timestamp = DateTime.UtcNow,
         };
 
+        var postOrderRequest = PostOrderFactory.CreatePostOrder(_tinvestSettings.AccountId, request);
         var response = await _apiClient.Orders.PostOrderAsync(postOrderRequest);
 
         return Ok(response);

@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
-using Market.Core.Algos.Common;
+using Market.Core.Common;
 using Market.Core.Models;
+using Market.Core.OrderProcessing;
 using Market.Core.Repositories;
 using Microsoft.Extensions.Logging;
 
@@ -25,11 +26,13 @@ public class RiskEngine
         _feeRate = feeRate;
     }
 
-    public OrderRequest? HandleTradingSignal(PairTradingSignal signal)
+    public IEnumerable<PostOrderRequest> HandleTradingSignal(PairTradingSignal signal)
     {
+        var result = new List<PostOrderRequest>();
+
         if (signal.SignalType == PairTradingSignalType.Nop)
         {
-            return null;
+            return result;
         }
 
         var assetX = _staticDataProvider.GetByAssetId(signal.BookX.AssetId);
@@ -60,25 +63,44 @@ public class RiskEngine
             if (closeX != 0 || closeY != 0)
             {
                 _logger.LogInformation("Creating request to close positions: AssetX={AssetX} XQtyLots={XQtyLots} AssetY={AssetY} YQtyLots={YQtyLots}", assetX.Id, closeX, assetY.Id, closeY);
-                return new OrderRequest
+
+                if (closeX != 0)
                 {
-                    AssetX = assetX,
-                    AssetY = assetY,
-                    StrategyId = signal.StrategyId,
-                    Timestamp = signal.Timestamp,
-                    XQtyLots = closeX,
-                    YQtyLots = closeY,
-                };
+                    result.Add(new PostOrderRequest
+                    {
+                        Asset = assetX,
+                        Price = decimal.Zero,
+                        QtyLots = closeX,
+                        RequestId = Guid.NewGuid(),
+                        StrategyId = signal.StrategyId,
+                        Timestamp = signal.Timestamp,
+                    });
+                }
+
+                if (closeY != 0)
+                {
+                    result.Add(new PostOrderRequest
+                    {
+                        Asset = assetY,
+                        Price = decimal.Zero,
+                        QtyLots = closeY,
+                        RequestId = Guid.NewGuid(),
+                        StrategyId = signal.StrategyId,
+                        Timestamp = signal.Timestamp,
+                    });
+                }
+
+                return result;
             }
 
             _logger.LogInformation("Positions are already closed. Trading signal skipped.");
-            return null;
+            return result;
         }
 
         if (posY.State != PositionState.None || posX.State != PositionState.None)
         {
             _logger.LogInformation("One of position is already opened. Trading signal skipped.");
-            return null;
+            return result;
         }
 
         var maxLots = Math.Min(assetX.MaxLots, assetY.MaxLots);
@@ -99,37 +121,71 @@ public class RiskEngine
         if (expectedProfit <= positionFee)
         {
             _logger.LogInformation("Expected profit [{ExpectedProfit}] <= position fee [{PosFee}]. Trading signal skipped.", expectedProfit, positionFee);
-            return null;
+            return result;
         }
 
         if (signal.SignalType == PairTradingSignalType.LongYShortX)
         {
-            _logger.LogInformation("Creating request to open positions: SHORT: AssetX={AssetX} XQtyLots={XQtyLots}; LONG: AssetY={AssetY} YQtyLots={YQtyLots}", assetX.Id, xQtyLots, assetY.Id, yQtyLots);
-            return new OrderRequest
+            if (xQtyLots != 0)
             {
-                AssetX = assetX,
-                AssetY = assetY,
-                StrategyId = signal.StrategyId,
-                Timestamp = signal.Timestamp,
-                XQtyLots = -xQtyLots,
-                YQtyLots = yQtyLots,
-            };
+                result.Add(new PostOrderRequest
+                {
+                    Asset = assetX,
+                    Price = decimal.Zero,
+                    QtyLots = -xQtyLots,
+                    RequestId = Guid.NewGuid(),
+                    StrategyId = signal.StrategyId,
+                    Timestamp = signal.Timestamp,
+                });
+            }
+
+            if (yQtyLots != 0)
+            {
+                result.Add(new PostOrderRequest
+                {
+                    Asset = assetY,
+                    Price = decimal.Zero,
+                    QtyLots = yQtyLots,
+                    RequestId = Guid.NewGuid(),
+                    StrategyId = signal.StrategyId,
+                    Timestamp = signal.Timestamp,
+                });
+            }
+
+            _logger.LogInformation("Creating request to open positions: SHORT: AssetX={AssetX} XQtyLots={XQtyLots}; LONG: AssetY={AssetY} YQtyLots={YQtyLots}", assetX.Id, xQtyLots, assetY.Id, yQtyLots);
         }
 
         if (signal.SignalType == PairTradingSignalType.LongXShortY)
         {
-            _logger.LogInformation("Creating request to open positions: LONG: AssetX={AssetX} XQtyLots={XQtyLots}; SHORT: AssetY={AssetY} YQtyLots={YQtyLots}", assetX.Id, xQtyLots, assetY.Id, yQtyLots);
-            return new OrderRequest
+            if (xQtyLots != 0)
             {
-                AssetX = assetX,
-                AssetY = assetY,
-                StrategyId = signal.StrategyId,
-                Timestamp = signal.Timestamp,
-                XQtyLots = xQtyLots,
-                YQtyLots = -yQtyLots,
-            };
+                result.Add(new PostOrderRequest
+                {
+                    Asset = assetX,
+                    Price = decimal.Zero,
+                    QtyLots = xQtyLots,
+                    RequestId = Guid.NewGuid(),
+                    StrategyId = signal.StrategyId,
+                    Timestamp = signal.Timestamp,
+                });
+            }
+
+            if (yQtyLots != 0)
+            {
+                result.Add(new PostOrderRequest
+                {
+                    Asset = assetY,
+                    Price = decimal.Zero,
+                    QtyLots = -yQtyLots,
+                    RequestId = Guid.NewGuid(),
+                    StrategyId = signal.StrategyId,
+                    Timestamp = signal.Timestamp,
+                });
+            }
+
+            _logger.LogInformation("Creating request to open positions: LONG: AssetX={AssetX} XQtyLots={XQtyLots}; SHORT: AssetY={AssetY} YQtyLots={YQtyLots}", assetX.Id, xQtyLots, assetY.Id, yQtyLots);
         }
 
-        return null;
+        return result;
     }
 }

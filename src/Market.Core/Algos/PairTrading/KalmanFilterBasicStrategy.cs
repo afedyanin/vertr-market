@@ -1,4 +1,4 @@
-﻿using Market.Core.Algos.Common;
+﻿using Market.Core.Algos.Kalman;
 using Market.Core.Models;
 
 namespace Market.Core.Algos.PairTrading;

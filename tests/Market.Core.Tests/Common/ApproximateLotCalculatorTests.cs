@@ -1,6 +1,6 @@
-﻿using Market.Core.Algos.Common;
+﻿using Market.Core.Common;
 
-namespace Market.Core.Tests.Algos;
+namespace Market.Core.Tests.Common;
 
 
 [TestFixture]

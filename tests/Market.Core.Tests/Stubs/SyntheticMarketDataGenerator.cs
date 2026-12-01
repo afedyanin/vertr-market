@@ -1,4 +1,4 @@
-﻿namespace Market.Core.Tests;
+﻿namespace Market.Core.Tests.Stubs;
 
 public static class SyntheticMarketDataGenerator
 {

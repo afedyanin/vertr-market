@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Market.Core.Models;
 
-namespace Market.Infrastructure.Execution;
+namespace Market.Core.TradeProcessing;
 
 /// <summary>
 /// Accumulated trades of a single order awaiting publication of the

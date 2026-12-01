@@ -1,4 +1,4 @@
-﻿namespace Market.Core.Algos.Common;
+﻿namespace Market.Core.Algos.Kalman;
 
 public class PairKalmanFilter
 {

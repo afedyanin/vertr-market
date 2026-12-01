@@ -1,6 +1,7 @@
-﻿using Market.Core.Algos.Common;
+﻿using Market.Core.Algos.Kalman;
+using Market.Core.Tests.Stubs;
 
-namespace Market.Core.Tests.Algos.Common;
+namespace Market.Core.Tests.Algos.Kalman;
 
 [TestFixture]
 public class PairKalmanFilterTests
