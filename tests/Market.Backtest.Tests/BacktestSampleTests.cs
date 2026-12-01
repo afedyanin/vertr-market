@@ -1,81 +1,34 @@
-﻿//using Market.Core.Algos;
-//using Market.Core.Models;
-//using Market.Infrastructure.FileStore;
-//using Market.Infrastructure.Repositories;
+﻿using Market.Core.Models;
 
 namespace Market.Backtest.Tests;
 
 public class BacktestSampleTests
 {
-    /*
     [TestCase("Data\\Books\\books_2026-11-27.bin.gz", "Data\\Strategies\\basic_01.json", "Data\\StaticData")]
     public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath, string staticDataPath)
     {
-        var books = OrderBookFileReader.ReadAsync(booksFilePath);
-        var algoMetadata = AlgoMetadataLoader.Load(strategyFilePath);
-
-        var provider = new JsonStaticDataProvider();
-        await provider.LoadFrom(staticDataPath);
-
-        var assetX = provider.GetByAssetId(algoMetadata.AssetX);
-        Assert.That(assetX, Is.Not.Null);
-
-        var assetY = provider.GetByAssetId(algoMetadata.AssetY);
-        Assert.That(assetY, Is.Not.Null);
-
-        var strategy = AlgoFactory.Create(algoMetadata);
-        var execution = new BacktestOrderExecution(provider, new BacktestExecutionOptions());
-        var portfolio = new Portfolio { StrategyId = strategy.StrategyId };
-
-        var signalCount = 0;
-        var tradeCount = 0;
-
-        await foreach (var book in books)
+        var backtestOptions = new BacktestExecutionOptions
         {
-            if (!book.IsValid)
-            {
-                continue;
-            }
+            CommissionPercent = 0.05,
+            MaxLevelParticipation = 0.9,
+            MaxTradeLots = 10,
+            SlippagePercent = 10
+        };
 
-            if (book.AssetId != assetX.Id && book.AssetId != assetY.Id)
-            {
-                continue;
-            }
+        var bt = new BacktestRun(backtestOptions);
+        var portfolio = await bt.RunBacktest(booksFilePath, strategyFilePath, staticDataPath);
 
-            var signal = strategy.ProcessBook(book);
+        DumpPortfolio(portfolio);
+        Assert.Pass();
+    }
 
-            if (signal is null)
-            {
-                continue;
-            }
-
-            signalCount++;
-            // Console.WriteLine($"# {signalsCount} Time={book.Timestamp:O} XQty={signal.XQtyLots} YQty={signal.YQtyLots}");
-
-            var trades = execution.Execute(signal);
-
-            if (trades == null || trades.Length == 0)
-            {
-                continue;
-            }
-
-            foreach (var trade in trades)
-            {
-                tradeCount++;
-                portfolio.Update(trade);
-            }
-        }
-
-        // TODO: Close all positions if req
-
-        Console.WriteLine($"Cash={portfolio.Positions.Sum(p => p.Cash)} Comission={portfolio.Commission:N} Signals={signalCount} Trades={tradeCount}");
+    private static void DumpPortfolio(Portfolio portfolio)
+    {
+        Console.WriteLine($"Cash={portfolio.Positions.Sum(p => p.Cash)} Comission={portfolio.Commission:N}");
 
         foreach (var pos in portfolio.Positions)
         {
             Console.WriteLine($"## AssetId={pos.AssetId} Qty={pos.Quantity} Price={pos.Price} Cach={pos.Cash} Comission={pos.Commission} State={pos.State}");
         }
-
-        Assert.Pass();
     }
-    */
 }
