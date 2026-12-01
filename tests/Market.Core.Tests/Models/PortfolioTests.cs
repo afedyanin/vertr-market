@@ -11,8 +11,8 @@ public class PortfolioTests
         var portfolio = new Portfolio { StrategyId = Guid.NewGuid() };
 
         // Act
-        portfolio.Update(Trade(assetId: 1, qty: 2m, price: 100m, commission: 0.2m));
-        portfolio.Update(Trade(assetId: 1, qty: -1m, price: 110m, commission: 0.11m));
+        portfolio.Update(Trade(assetId: 1, qty: 2m, price: 100m));
+        portfolio.Update(Trade(assetId: 1, qty: -1m, price: 110m));
 
         // Assert
         var position = portfolio.Get(1);
@@ -34,8 +34,8 @@ public class PortfolioTests
         var portfolio = new Portfolio { StrategyId = Guid.NewGuid() };
 
         // Act
-        portfolio.Update(Trade(assetId: 1, qty: 1m, price: 100m, commission: 0.1m));
-        portfolio.Update(Trade(assetId: 2, qty: -1m, price: 200m, commission: 0.2m));
+        portfolio.Update(Trade(assetId: 1, qty: 1m, price: 100m));
+        portfolio.Update(Trade(assetId: 2, qty: -1m, price: 200m));
 
         // Assert
         Assert.That(portfolio.Commission, Is.EqualTo(0.3m));
@@ -43,13 +43,12 @@ public class PortfolioTests
         Assert.That(portfolio.Get(2)!.Commission, Is.EqualTo(0.2m));
     }
 
-    private static MyTrade Trade(ushort assetId, decimal qty, decimal price, decimal commission)
+    private static MyTrade Trade(ushort assetId, decimal qty, decimal price)
         => new()
         {
             AssetId = assetId,
             Qty = qty,
             Price = price,
-            Commission = commission,
             Timestamp = DateTime.UtcNow,
         };
 }

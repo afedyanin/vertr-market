@@ -19,6 +19,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
     private readonly ChannelReader<Core.OrderProcessing.PostOrderRequest> _requestsReader;
     private readonly ChannelReader<OrderTrades> _orderTradesReader;
     private readonly ChannelWriter<MyTrade> _myTradesWriter;
+    private readonly ChannelWriter<CommissionEntry> _commissionsWriter;
     private readonly IStaticDataProvider _staticDataProvider;
     private readonly TinvestSettings _tinvestSettings;
     private readonly InvestApiClient _apiClient;
@@ -33,6 +34,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
         Channel<Core.OrderProcessing.PostOrderRequest> requestsChannel,
         Channel<OrderTrades> orderTradesChannel,
         Channel<MyTrade> tradesChannel,
+        Channel<CommissionEntry> commissionsChannel,
         IOptions<TinvestSettings> tinvestOptions,
         InvestApiClient apiClient,
         IStaticDataProvider staticDataProvider,
@@ -42,6 +44,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
         _requestsReader = requestsChannel.Reader;
         _orderTradesReader = orderTradesChannel.Reader;
         _myTradesWriter = tradesChannel.Writer;
+        _commissionsWriter = commissionsChannel.Writer;
         _tinvestSettings = tinvestOptions.Value;
         _apiClient = apiClient;
         _staticDataProvider = staticDataProvider;
@@ -98,7 +101,8 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
             }
 
             var orderId = tinvestResponse.OrderId;
-            _tradesHandler.PublicPendingTrades(orderId, strategyId);
+            _tradesHandler.PublishPendingTrades(orderId, strategyId);
+            PublishCommission(strategyId, assetId, tinvestResponse.ExecutedCommission);
 
             return new Core.OrderProcessing.PostOrderResponse
             {
@@ -106,7 +110,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
                 Request = postRequest,
                 OrderId = orderId,
                 LotsExecuted = tinvestResponse.LotsExecuted,
-                ExecutedComission = tinvestResponse.ExecutedCommission
+                ExecutedCommission = tinvestResponse.ExecutedCommission
             };
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -161,12 +165,24 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
         {
             if (!_myTradesWriter.TryWrite(trade))
             {
-                _logger.LogError(
-                    "Cannot publish executed trade; channel is closed. OrderId={OrderId} TradeId={TradeId} StrategyId={StrategyId}",
-                    trade.OrderId,
-                    trade.TradeId,
-                    trade.StrategyId);
+                _logger.LogError("Cannot publish executed trade; channel is closed. OrderId={OrderId} TradeId={TradeId} StrategyId={StrategyId}",
+                    trade.OrderId, trade.TradeId, trade.StrategyId);
             }
+        }
+    }
+
+    private void PublishCommission(Guid strategyId, ushort assetId, decimal commission)
+    {
+        var entry = new CommissionEntry
+        {
+            AssetId = assetId,
+            StrategyId = strategyId,
+            Commission = commission
+        };
+
+        if (!_commissionsWriter.TryWrite(entry))
+        {
+            _logger.LogError("Cannot publish order commision; channel is closed. StrategyId={StrategyId}", strategyId);
         }
     }
 

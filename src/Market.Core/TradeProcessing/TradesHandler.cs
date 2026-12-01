@@ -16,7 +16,7 @@ public class TradesHandler
         _orderExecutionEngine = orderExecutionEngine;
     }
 
-    public void PublicPendingTrades(string orderId, Guid strategyId)
+    public void PublishPendingTrades(string orderId, Guid strategyId)
         => _orderExecutionEngine.PublishTrades(_pendingTrades.TryDrain(orderId, strategyId));
 
     public void HandleTrades(string orderId, Guid? strategyId, MyTrade[] trades)

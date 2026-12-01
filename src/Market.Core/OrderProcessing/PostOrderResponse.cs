@@ -8,7 +8,7 @@ public class PostOrderResponse
 
     public string? OrderId { get; init; }
 
-    public decimal ExecutedComission { get; init; }
+    public decimal ExecutedCommission { get; init; }
 
     public long LotsExecuted { get; init; }
 }

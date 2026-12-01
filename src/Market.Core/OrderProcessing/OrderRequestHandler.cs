@@ -18,6 +18,7 @@ public class OrderRequestHandler
         _executionEngine = executionEngine;
         _logger = loggerFactory.CreateLogger<OrderRequestHandler>();
     }
+
     public async Task HandleOrderRequest(PostOrderRequest request, CancellationToken cancellationToken)
     {
         try
@@ -91,18 +92,11 @@ public class OrderRequestHandler
 
         if (result.Outcome == PostOrderOutcome.Succeeded)
         {
-            _orderId2RequestId[result.OrderId!] = new OrderMapping(requestId, DateTimeOffset.UtcNow, result.ExecutedComission);
+            _orderId2RequestId[result.OrderId!] = new OrderMapping(requestId, DateTimeOffset.UtcNow);
+            // TODO: Handle comission
         }
     }
 
-    private sealed class OrderMapping(Guid requestId, DateTimeOffset createdAt, decimal commission)
-    {
-        public Guid RequestId { get; } = requestId;
-
-        public DateTimeOffset CreatedAt { get; } = createdAt;
-
-        public decimal Commission { get; } = commission;
-    }
-
+    private readonly record struct OrderMapping(Guid RequestId, DateTimeOffset CreatedAt);
     private readonly record struct StrategyMapping(Guid StrategyId, DateTimeOffset CreatedAt);
 }

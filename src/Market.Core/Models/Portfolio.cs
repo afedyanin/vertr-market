@@ -14,9 +14,6 @@ public class Portfolio
 
     public ImmutableArray<MyTrade> Trades => [.. _trades];
 
-    /// <summary>
-    /// Total commission across all trades in the portfolio.
-    /// </summary>
     public decimal Commission { get; private set; } = 0;
 
     public Position? Get(ushort assetId)
@@ -32,12 +29,20 @@ public class Portfolio
             AssetId = trade.AssetId,
         });
 
-        // First apply the trade to the position: if it is invalid, do not
-        // keep it in the history and do not accrue commission.
-        position.Update(trade.Qty, trade.Price, trade.Commission);
-
+        position.Update(trade.Qty, trade.Price);
         _trades.Add(trade);
-        Commission += trade.Commission;
+        return position;
+    }
+
+    public Position UpdateCommission(CommissionEntry entry)
+    {
+        var position = _positions.GetOrAdd(entry.AssetId, new Position
+        {
+            AssetId = entry.AssetId,
+        });
+
+        position.UpdateCommission(Commission);
+        Commission += entry.Commission;
         return position;
     }
 }

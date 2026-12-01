@@ -42,8 +42,8 @@ public class PositionTests
         var pos = new Position();
 
         // Act
-        pos.Update(10, 100, 1.5m);
-        pos.Update(-4, 110, 0.5m);
+        pos.Update(10, 100);
+        pos.Update(-4, 110);
 
         // Assert
         Assert.Multiple(() =>
@@ -59,7 +59,7 @@ public class PositionTests
     {
         var pos = new Position();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => pos.Update(1, 100, -0.01m));
+        Assert.Throws<ArgumentOutOfRangeException>(() => pos.Update(1, 100));
     }
 
     private static void PrintStatus(Position position, string action)

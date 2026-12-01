@@ -52,6 +52,13 @@ public static class Program
                 SingleReader = true, // RedisMyTradesPublisherService
             }));
 
+        builder.Services.AddSingleton(sp => Channel.CreateUnbounded<CommissionEntry>(
+            new UnboundedChannelOptions()
+            {
+                SingleWriter = true, // OrderExecution
+                SingleReader = true, // RedisMyTradesPublisherService
+            }));
+
         builder.Services.AddSingleton(sp => Channel.CreateUnbounded<PairTradingSignal>(
             new UnboundedChannelOptions()
             {
@@ -90,6 +97,7 @@ public static class Program
         // Redis consumers & publishers
         builder.Services.AddHostedService<RedisOrderBooksPublisherService>();
         builder.Services.AddHostedService<RedisMyTradesPublisherService>();
+        builder.Services.AddHostedService<RedisCommissionsPublisherService>();
         builder.Services.AddHostedService<RedisTradingSignalsSubscriberService>();
 
         // Repositories

@@ -18,17 +18,11 @@ public class Position
     /// </summary>
     /// <param name="tradeQty">Trade quantity (positive for Buy, negative for Sell)</param>
     /// <param name="tradePrice">Trade price (must be > 0)</param>
-    /// <param name="commission">Trade commission in the account currency (non-negative)</param>
-    public void Update(decimal tradeQty, decimal tradePrice, decimal commission = 0)
+    public void Update(decimal tradeQty, decimal tradePrice)
     {
         if (tradePrice <= 0)
         {
             throw new ArgumentException("Trade price must be greater than zero.", nameof(tradePrice));
-        }
-
-        if (commission < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(commission), commission, "Commission cannot be negative.");
         }
 
         if (tradeQty == 0)
@@ -38,9 +32,7 @@ public class Position
 
         lock (_lock)
         {
-            // Commission always reduces cash flow, regardless of the trade direction.
-            Cash -= tradeQty * tradePrice + commission;
-            Commission += commission;
+            Cash -= tradeQty * tradePrice;
             var newQty = Quantity + tradeQty;
 
             switch (State)
@@ -111,7 +103,10 @@ public class Position
         }
     }
 
-    // Объём в портфеле накапливается из целых лотов, но хранится как decimal.
-    // Округление защищает от накопленной дробной части.
+    public void UpdateCommission(decimal commission)
+    {
+        Commission += commission;
+    }
+
     private static int ToLots(decimal quantity) => decimal.ToInt32(decimal.Round(quantity, 0, MidpointRounding.ToZero));
 }
