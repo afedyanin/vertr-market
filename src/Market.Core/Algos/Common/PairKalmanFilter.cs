@@ -1,28 +1,7 @@
 ﻿namespace Market.Core.Algos.Common;
 
-public class PairsKalmanFilter
+public class PairKalmanFilter
 {
-    public readonly struct StepResult
-    {
-        public double Beta { get; }
-        public double Alpha { get; }
-        public double Spread { get; }
-        public double ZScore { get; }
-
-        public bool IsFinite => double.IsFinite(Beta)
-            && double.IsFinite(Alpha)
-            && double.IsFinite(Spread)
-            && double.IsFinite(ZScore);
-
-        public StepResult(double beta, double alpha, double spread, double zScore)
-        {
-            Beta = beta;
-            Alpha = alpha;
-            Spread = spread;
-            ZScore = zScore;
-        }
-    }
-
     // State vector w = [beta, alpha]
     private double _beta;
     private double _alpha;
@@ -41,7 +20,7 @@ public class PairsKalmanFilter
     /// </summary>
     /// <param name="delta">Rate of parameter adaptation (typically 1e-5 .. 1e-3).</param>
     /// <param name="obsNoise">Variance of the observation noise R (typically 1.0).</param>
-    public PairsKalmanFilter(double delta = 1e-4, double obsNoise = 1.0)
+    public PairKalmanFilter(double delta = 1e-4, double obsNoise = 1.0)
     {
         if (!double.IsFinite(delta) || delta <= 0.0 || delta >= 1.0)
         {
@@ -83,7 +62,7 @@ public class PairsKalmanFilter
     /// <summary>
     /// Updates the filter when a new price pair (y, x) arrives.
     /// </summary>
-    public StepResult Update(double y, double x)
+    public KalmanStepResult Update(double y, double x)
     {
         if (!double.IsFinite(y))
         {
@@ -113,7 +92,7 @@ public class PairsKalmanFilter
         // NaN/Infinity does not spread through the filter state.
         if (!double.IsFinite(s) || s <= 0.0)
         {
-            return new StepResult(_beta, _alpha, spread, 0.0);
+            return new KalmanStepResult(_beta, _alpha, spread, 0.0);
         }
 
         double k0 = (pp00 * x + pp01) / s;
@@ -145,6 +124,6 @@ public class PairsKalmanFilter
         // 7. Z-score calculation
         double zScore = spread / Math.Sqrt(s);
 
-        return new StepResult(_beta, _alpha, spread, zScore);
+        return new KalmanStepResult(_beta, _alpha, spread, zScore);
     }
 }

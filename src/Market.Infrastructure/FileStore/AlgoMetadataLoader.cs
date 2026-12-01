@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Market.Core.Models;
 
-namespace Market.Core.Algos;
+namespace Market.Infrastructure.FileStore;
 
 /// <summary>
 /// Loads and validates strategy metadata for backtesting.

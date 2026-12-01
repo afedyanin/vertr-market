@@ -39,19 +39,6 @@ public class PortfolioManagerService : BackgroundService
                         var strategyId = trade.StrategyId ?? Guid.Empty;
                         var portfolio = _portfolioRepository.GetOrCreate(strategyId);
                         portfolio.Update(trade);
-
-                        // The actual position is more important than the strategy's intentions:
-                        // after each executed trade, reconcile its state.
-                        _strategies.TryGet(strategyId, out var strategy);
-
-                        if (strategy != null)
-                        {
-                            var xQty = portfolio.Get(strategy.AssetX)?.Quantity ?? 0m;
-                            var yQty = portfolio.Get(strategy.AssetY)?.Quantity ?? 0m;
-
-                            // TODO: Fix partial update
-                            strategy.ReconcilePosition(xQty, yQty);
-                        }
                     }
 
                     catch (Exception ex)

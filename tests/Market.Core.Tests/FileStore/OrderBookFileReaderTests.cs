@@ -1,4 +1,4 @@
-﻿using Market.Core.FileStore;
+﻿using Market.Infrastructure.FileStore;
 
 namespace Market.Core.Tests.FileStore;
 

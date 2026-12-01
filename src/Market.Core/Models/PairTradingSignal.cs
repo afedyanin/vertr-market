@@ -26,8 +26,8 @@ public record PairTradingSignal
     [Key(6)]
     public double ZScore { get; set; }
 
-    [IgnoreMember]
-    public DateTime Timestamp => BookX.Timestamp > BookY.Timestamp ? BookX.Timestamp : BookY.Timestamp;
+    [Key(7)]
+    public DateTime Timestamp { get; set; }
 
     public override string ToString()
     {

@@ -1,4 +1,4 @@
-﻿namespace Market.Core.Algos.Common;
+﻿namespace Market.Core.Tests;
 
 public static class SyntheticMarketDataGenerator
 {

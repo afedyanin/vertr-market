@@ -1,7 +1,7 @@
 using System.Threading.Channels;
-using Market.Core.FileStore;
 using Market.Core.Models;
 using Market.FileWriter.BackgroundServices;
+using Market.Infrastructure.FileStore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 

@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using Market.Core.Models;
 using MessagePack;
 
-namespace Market.Core.FileStore;
+namespace Market.Infrastructure.FileStore;
 
 public static class OrderBookFileReader
 {

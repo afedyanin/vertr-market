@@ -1,14 +1,11 @@
 using Market.Core.Algos;
-using Market.Core.Algos.PairTradingV2;
-using Market.Core.Tests.Stubs;
+using Market.Core.Algos.PairTrading;
+using Market.Infrastructure.FileStore;
 
-namespace Market.Core.Tests.Algos;
+namespace Market.Infrastructure.Tests.FileStore;
 
 public class AlgoMetadataLoaderTests
 {
-    private static readonly TestStaticDataProvider StaticDataProvider =
-        new((1, 1), (5, 1));
-
     private const string KalmanBasicJson = """
         {
           "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
@@ -138,34 +135,9 @@ public class AlgoMetadataLoaderTests
     {
         var metadata = AlgoMetadataLoader.ParseJson(KalmanBasicJson);
 
-        var strategy = AlgoFactory.Create(metadata, StaticDataProvider);
+        var strategy = AlgoFactory.Create(metadata);
 
         Assert.That(strategy, Is.InstanceOf<KalmanFilterBasicStrategy>());
-    }
-
-    [Test]
-    public void CreateStrategy_RandomPair_ReturnsExpectedType()
-    {
-        const string json = """
-            {
-              "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
-              "assetX": 1,
-              "assetY": 5,
-              "algoType": "RandomPairTradingStrategy",
-              "algoParams": {
-                "EntryIntensityPerMinute": 5.0,
-                "ExitIntensityPerMinute": 2.0,
-                "MaxLots": 3,
-                "RandomSeed": 42
-              }
-            }
-            """;
-
-        var metadata = AlgoMetadataLoader.ParseJson(json);
-
-        var strategy = AlgoFactory.Create(metadata, StaticDataProvider);
-
-        Assert.That(strategy, Is.InstanceOf<RandomPairTradingStrategy>());
     }
 
     [TestCase("EntryIntensityPerMinute", "-1")]
@@ -190,7 +162,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         Assert.Throws<InvalidOperationException>(
-            () => AlgoFactory.Create(metadata, StaticDataProvider));
+            () => AlgoFactory.Create(metadata));
     }
 
     [Test]
@@ -208,7 +180,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => AlgoFactory.Create(metadata, StaticDataProvider));
+            () => AlgoFactory.Create(metadata));
 
         Assert.That(exception!.Message, Does.Contain("UnknownAlgo"));
     }
@@ -229,7 +201,7 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         Assert.Throws<InvalidOperationException>(
-            () => AlgoFactory.Create(metadata, StaticDataProvider));
+            () => AlgoFactory.Create(metadata));
     }
 
     [Test]

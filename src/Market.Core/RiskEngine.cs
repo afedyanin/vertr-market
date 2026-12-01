@@ -92,13 +92,13 @@ public class RiskEngine
         // Ожидаемая прибыль от возврата спреда должна покрывать комиссии.
         var midPriceX = signal.BookX.MidPrice ?? 0;
         var midPriceY = signal.BookY.MidPrice ?? 0;
-        var posFee = (_feeRate * xQtyLots * assetX.LotSize * midPriceX) + (_feeRate * yQtyLots * assetY.LotSize * midPriceY);
+        var positionFee = (_feeRate * xQtyLots * assetX.LotSize * midPriceX) + (_feeRate * yQtyLots * assetY.LotSize * midPriceY);
 
         var expectedProfit = Math.Abs(signal.Spread) * yQtyLots * assetY.LotSize;
 
-        if (expectedProfit <= posFee)
+        if (expectedProfit <= positionFee)
         {
-            _logger.LogInformation("Expected profit [{ExpectedProfit}] <= position fee [{PosFee}]. Trading signal skipped.", expectedProfit, posFee);
+            _logger.LogInformation("Expected profit [{ExpectedProfit}] <= position fee [{PosFee}]. Trading signal skipped.", expectedProfit, positionFee);
             return null;
         }
 

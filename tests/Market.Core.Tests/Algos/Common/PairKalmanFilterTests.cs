@@ -1,14 +1,14 @@
 ﻿using Market.Core.Algos.Common;
 
-namespace Market.Core.Tests.Algos.PairTrading;
+namespace Market.Core.Tests.Algos.Common;
 
 [TestFixture]
-public class PairsKalmanFilterTests
+public class PairKalmanFilterTests
 {
     [Test]
     public void CanUseKF()
     {
-        var kf = new PairsKalmanFilter(delta: 1e-4, obsNoise: 1.0);
+        var kf = new PairKalmanFilter(delta: 1e-4, obsNoise: 1.0);
 
         var marketTicks = new List<(double Y, double X)>
         {
@@ -54,8 +54,8 @@ public class PairsKalmanFilterTests
             trueAlpha: expectedAlpha,
             noiseStdDev: obsNoise);
 
-        var filter = new PairsKalmanFilter(delta: 1e-4, obsNoise: obsNoise);
-        PairsKalmanFilter.StepResult lastResult = default;
+        var filter = new PairKalmanFilter(delta: 1e-4, obsNoise: obsNoise);
+        KalmanStepResult lastResult = default;
 
         // Act
         foreach (var tick in data)
@@ -82,7 +82,7 @@ public class PairsKalmanFilterTests
             trueAlpha: 0.0,
             noiseStdDev: obsNoise);
 
-        var filter = new PairsKalmanFilter(delta: 1e-5, obsNoise: obsNoise);
+        var filter = new PairKalmanFilter(delta: 1e-5, obsNoise: obsNoise);
         var zScores = new List<double>();
 
         // Act
@@ -123,9 +123,9 @@ public class PairsKalmanFilterTests
             beta2: beta2, alpha2: alpha2,
             noiseStdDev: 1.0);
 
-        var filter = new PairsKalmanFilter(delta: 1e-3, obsNoise: 1.0);
-        PairsKalmanFilter.StepResult resultBeforeShift = default;
-        PairsKalmanFilter.StepResult resultAtEnd = default;
+        var filter = new PairKalmanFilter(delta: 1e-3, obsNoise: 1.0);
+        KalmanStepResult resultBeforeShift = default;
+        KalmanStepResult resultAtEnd = default;
 
         // Act
         for (int i = 0; i < totalSteps; i++)
@@ -162,7 +162,7 @@ public class PairsKalmanFilterTests
             endBeta: endBeta,
             noiseStdDev: 0.5);
 
-        var filter = new PairsKalmanFilter(delta: 1e-3, obsNoise: 0.25);
+        var filter = new PairKalmanFilter(delta: 1e-3, obsNoise: 0.25);
         double earlyBeta = 0;
         double lateBeta = 0;
 
@@ -202,9 +202,9 @@ public class PairsKalmanFilterTests
             spikeMagnitude: spikeSize,
             noiseStdDev: 1.0);
 
-        var filter = new PairsKalmanFilter(delta: 1e-5, obsNoise: 1.0);
-        PairsKalmanFilter.StepResult spikeResult = default;
-        PairsKalmanFilter.StepResult nextTickResult = default;
+        var filter = new PairKalmanFilter(delta: 1e-5, obsNoise: 1.0);
+        KalmanStepResult spikeResult = default;
+        KalmanStepResult nextTickResult = default;
 
         // Act
         for (int i = 0; i < data.Count; i++)
@@ -239,8 +239,8 @@ public class PairsKalmanFilterTests
             steps: 400,
             divergeStep: divergeStep);
 
-        var filter = new PairsKalmanFilter(delta: 1e-5, obsNoise: 1.0);
-        PairsKalmanFilter.StepResult finalResult = default;
+        var filter = new PairKalmanFilter(delta: 1e-5, obsNoise: 1.0);
+        KalmanStepResult finalResult = default;
 
         // Act
         foreach (var tick in data)
@@ -263,7 +263,7 @@ public class PairsKalmanFilterTests
             steps: 50_000,
             noiseStdDev: 1e-4);
 
-        var filter = new PairsKalmanFilter(delta: 1e-6, obsNoise: 1e-8);
+        var filter = new PairKalmanFilter(delta: 1e-6, obsNoise: 1e-8);
 
         // Act & Assert
         foreach (var tick in data)
@@ -283,17 +283,17 @@ public class PairsKalmanFilterTests
     {
         Assert.Multiple(() =>
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PairsKalmanFilter(delta: 0.0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PairsKalmanFilter(delta: 1.0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PairsKalmanFilter(obsNoise: 0.0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PairsKalmanFilter(obsNoise: double.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PairKalmanFilter(delta: 0.0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PairKalmanFilter(delta: 1.0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PairKalmanFilter(obsNoise: 0.0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PairKalmanFilter(obsNoise: double.NaN));
         });
     }
 
     [Test]
     public void Update_NonFinitePrice_Throws()
     {
-        var filter = new PairsKalmanFilter();
+        var filter = new PairKalmanFilter();
 
         Assert.Multiple(() =>
         {
@@ -306,8 +306,8 @@ public class PairsKalmanFilterTests
     public void Reset_RestoresInitialState()
     {
         // Arrange
-        var filter = new PairsKalmanFilter(delta: 1e-4, obsNoise: 1.0);
-        var fresh = new PairsKalmanFilter(delta: 1e-4, obsNoise: 1.0);
+        var filter = new PairKalmanFilter(delta: 1e-4, obsNoise: 1.0);
+        var fresh = new PairKalmanFilter(delta: 1e-4, obsNoise: 1.0);
 
         for (var i = 0; i < 200; i++)
         {

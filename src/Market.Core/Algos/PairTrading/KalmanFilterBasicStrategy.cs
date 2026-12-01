@@ -1,14 +1,14 @@
 ﻿using Market.Core.Algos.Common;
 using Market.Core.Models;
 
-namespace Market.Core.Algos.PairTradingV2;
+namespace Market.Core.Algos.PairTrading;
 
 /// <summary>
 /// Basic Kalman filter pair trading strategy.
 /// </summary>
 public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 {
-    private readonly PairsKalmanFilter _kalmanFilter;
+    private readonly PairKalmanFilter _kalmanFilter;
 
     private readonly double _entryThreshold;
     private readonly double _exitThreshold;
@@ -23,7 +23,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
     {
         var delta = metadata.GetDouble(AlgoMetadata.Keys.Delta, 1e-4);
         var obsNoise = metadata.GetDouble(AlgoMetadata.Keys.ObsNoise, 1.0);
-        _kalmanFilter = new PairsKalmanFilter(delta, obsNoise);
+        _kalmanFilter = new PairKalmanFilter(delta, obsNoise);
 
         _priceRatio = metadata.GetDouble(AlgoMetadata.Keys.PriceRatio, 1.0);
         _entryThreshold = metadata.GetDouble(AlgoMetadata.Keys.EntryThreshold, 2.0);
@@ -51,6 +51,8 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
             return null;
         }
 
+        _lastProcessedTimestamp = _lastDepthY.Timestamp;
+
         var rawPriceX = _lastDepthX.MidPrice;
         var rawPriceY = _lastDepthY.MidPrice;
 
@@ -71,8 +73,6 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         {
             return null;
         }
-
-        _lastProcessedTimestamp = _lastDepthY.Timestamp;
 
         // Model: PriceY = Beta * PriceX + Alpha
         var stepResult = _kalmanFilter.Update(priceY, priceX);
@@ -96,6 +96,8 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
             return null;
         }
 
+        var timestamp = _lastDepthX.Timestamp > _lastDepthY.Timestamp ? _lastDepthX.Timestamp : _lastDepthY.Timestamp;
+
         var signal = new PairTradingSignal
         {
             StrategyId = StrategyId,
@@ -105,12 +107,13 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
             Beta = stepResult.Beta,
             Spread = stepResult.Spread,
             ZScore = stepResult.ZScore,
+            Timestamp = timestamp,
         };
 
         return signal;
     }
 
-    private PairTradingSignalType GetSignalType(PairsKalmanFilter.StepResult stepResult)
+    private PairTradingSignalType GetSignalType(KalmanStepResult stepResult)
     {
         var zScore = stepResult.ZScore;
 

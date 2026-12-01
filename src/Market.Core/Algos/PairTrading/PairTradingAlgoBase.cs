@@ -1,6 +1,6 @@
 ﻿using Market.Core.Models;
 
-namespace Market.Core.Algos;
+namespace Market.Core.Algos.PairTrading;
 
 public abstract class PairTradingAlgoBase : IPairTradingAlgo
 {

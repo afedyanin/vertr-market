@@ -74,11 +74,11 @@ public sealed class OrderExecutionEngineService : BackgroundService
     {
         try
         {
-            var signalsTask = HandleTradingSignals(stoppingToken);
+            var requestsTask = HandleOrderRequests(stoppingToken);
             var orderTradesTask = HandleOrderTrades(stoppingToken);
             var sweepTask = SweepExpiredState(stoppingToken);
 
-            await Task.WhenAll(signalsTask, orderTradesTask, sweepTask);
+            await Task.WhenAll(requestsTask, orderTradesTask, sweepTask);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -92,17 +92,13 @@ public sealed class OrderExecutionEngineService : BackgroundService
         }
     }
 
-    private async Task HandleTradingSignals(CancellationToken cancellationToken)
+    private async Task HandleOrderRequests(CancellationToken cancellationToken)
     {
         try
         {
             await foreach (var request in _requestsReader.ReadAllAsync(cancellationToken))
             {
-                if (_logger.IsEnabled(LogLevel.Debug))
-                {
-                    _logger.LogDebug("Order request received: {Request}", request);
-                }
-
+                _logger.LogDebug("Order request received: {Request}", request);
                 var previous = _strategyTails.GetValueOrDefault(request.StrategyId) ?? Task.CompletedTask;
                 var current = ProcessRequestAfterAsync(previous, request, cancellationToken);
                 _strategyTails[request.StrategyId] = current;
@@ -275,22 +271,20 @@ public sealed class OrderExecutionEngineService : BackgroundService
             return false;
         }
 
-        var timestamp = request.Timestamp;
-
         legs =
         [
             new LegRequest(
                 CreateMarketRequest(
                     request.XQtyLots,
                     assetX,
-                    OrderIdFactory.Create(request.StrategyId, timestamp, assetX.Id, request.XQtyLots)),
+                    request.StrategyId.ToString()),
                 assetX,
                 request.XQtyLots),
             new LegRequest(
                 CreateMarketRequest(
                     request.YQtyLots,
                     assetY,
-                    OrderIdFactory.Create(request.StrategyId, timestamp, assetY.Id, request.YQtyLots)),
+                    request.StrategyId.ToString()),
                 assetY,
                 request.YQtyLots),
         ];
@@ -410,7 +404,7 @@ public sealed class OrderExecutionEngineService : BackgroundService
                 var compensation = CreateMarketRequest(
                     compensationQty,
                     result.Leg.Asset,
-                    OrderIdFactory.CreateCompensation(result.Leg.Request.OrderId));
+                    result.Leg.Request.OrderId);
 
                 var compensationLeg = new LegRequest(compensation, result.Leg.Asset, compensationQty);
                 _requestId2StrategyId[compensation.OrderId] = new StrategyMapping(strategyId, DateTimeOffset.UtcNow);
@@ -649,11 +643,11 @@ public sealed class OrderExecutionEngineService : BackgroundService
     private Tinkoff.InvestApi.V1.PostOrderRequest CreateMarketRequest(
         int qtyLots,
         Core.Models.Asset asset,
-        string orderId)
+        string orderRequestId)
         => new()
         {
             AccountId = _tinvestSettings.AccountId,
-            OrderId = orderId,
+            OrderId = orderRequestId,
             InstrumentId = asset.ExternalId!,
             Quantity = Math.Abs(qtyLots),
             Price = decimal.Zero, // Market order
