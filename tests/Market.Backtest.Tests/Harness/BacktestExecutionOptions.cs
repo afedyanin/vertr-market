@@ -1,4 +1,4 @@
-﻿namespace Market.Backtest.Tests;
+﻿namespace Market.Backtest.Tests.Harness;
 
 public sealed record BacktestExecutionOptions
 {

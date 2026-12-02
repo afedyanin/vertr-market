@@ -6,7 +6,7 @@ using Market.Infrastructure.FileStore;
 using Market.Infrastructure.Repositories;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Market.Backtest.Tests;
+namespace Market.Backtest.Tests.Harness;
 
 public class BacktestRun
 {
@@ -21,7 +21,7 @@ public class BacktestRun
         _feeRate = _executionOptions.CommissionPercent / 100.0;
     }
 
-    public async Task<Portfolio> RunBacktest(
+    public async Task<BacktestResult> RunBacktest(
         string booksFilePath,
         string strategyFilePath,
         string staticDataPath)
@@ -42,6 +42,7 @@ public class BacktestRun
         var portfolioRepository = new PortfolioRepository();
         var portfolio = portfolioRepository.GetOrCreate(strategy.StrategyId);
         var riskEngine = new RiskEngine(portfolioRepository, provider, NullLoggerFactory.Instance, _feeRate);
+        var btResult = new BacktestResult { Portfolio = portfolio };
 
         PairTradingSignal? lastSignal = null;
 
@@ -65,17 +66,20 @@ public class BacktestRun
             }
 
             lastSignal = signal;
+            btResult.Signals.Add(signal);
             var requests = riskEngine.HandleTradingSignal(signal);
+            btResult.PostOrderRequests.AddRange(requests);
             ExecuteRequests(portfolio, signal, requests);
         }
 
         if (lastSignal is null)
         {
-            return portfolio;
+            return btResult;
         }
 
         var closeSignal = new PairTradingSignal()
         {
+            SequentialId = lastSignal.SequentialId + 1,
             BookX = lastSignal.BookX,
             BookY = lastSignal.BookY,
             StrategyId = lastSignal.StrategyId,
@@ -83,10 +87,13 @@ public class BacktestRun
             SignalType = PairTradingSignalType.Close
         };
 
+        btResult.Signals.Add(closeSignal);
+
         var closeRequests = riskEngine.HandleTradingSignal(closeSignal);
+        btResult.PostOrderRequests.AddRange(closeRequests);
         ExecuteRequests(portfolio, closeSignal, closeRequests);
 
-        return portfolio;
+        return btResult;
     }
 
     private void ExecuteRequests(Portfolio portfolio, PairTradingSignal signal, IEnumerable<PostOrderRequest> requests)

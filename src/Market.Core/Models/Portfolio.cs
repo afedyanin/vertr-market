@@ -7,12 +7,15 @@ public class Portfolio
 {
     private readonly ConcurrentDictionary<ushort, Position> _positions = [];
     private readonly IList<MyTrade> _trades = [];
+    private readonly IList<CommissionEntry> _commissions = [];
 
     public Guid StrategyId { get; init; }
 
     public ImmutableArray<Position> Positions => [.. _positions.Values];
 
     public ImmutableArray<MyTrade> Trades => [.. _trades];
+
+    public ImmutableArray<CommissionEntry> Commissions => [.. _commissions];
 
     public decimal Commission { get; private set; } = 0;
 
@@ -24,7 +27,7 @@ public class Portfolio
 
     public Position Update(MyTrade trade)
     {
-        var position = _positions.GetOrAdd(trade.AssetId, new Position
+        var position = _positions.GetOrAdd(trade.AssetId, _ => new Position
         {
             AssetId = trade.AssetId,
         });
@@ -36,13 +39,14 @@ public class Portfolio
 
     public Position UpdateCommission(CommissionEntry entry)
     {
-        var position = _positions.GetOrAdd(entry.AssetId, new Position
+        var position = _positions.GetOrAdd(entry.AssetId, _ => new Position
         {
             AssetId = entry.AssetId,
         });
 
-        position.UpdateCommission(Commission);
-        Commission += entry.Commission;
+        position.UpdateCommission(entry.Value);
+        Commission += entry.Value;
+        _commissions.Add(entry);
         return position;
     }
 }

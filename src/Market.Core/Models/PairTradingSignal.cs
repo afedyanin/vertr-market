@@ -29,9 +29,12 @@ public record PairTradingSignal
     [Key(7)]
     public DateTime Timestamp { get; set; }
 
+    [Key(8)]
+    public long SequentialId { get; set; }
+
     public override string ToString()
     {
-        return $"StrategyId={StrategyId} AssetX[Id={BookX.AssetId}; AssetY[Id={BookY.AssetId}; SignalType={SignalType}]";
+        return $"{SequentialId} T={Timestamp:O} {SignalType} Beta={Beta} Spread={Spread} Zscore={ZScore} X={BookX.AssetId}; Y={BookY.AssetId}; StrategyId={StrategyId}";
     }
 }
 

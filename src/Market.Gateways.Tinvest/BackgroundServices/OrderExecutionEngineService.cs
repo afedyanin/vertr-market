@@ -177,7 +177,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
         {
             AssetId = assetId,
             StrategyId = strategyId,
-            Commission = commission
+            Value = commission
         };
 
         if (!_commissionsWriter.TryWrite(entry))

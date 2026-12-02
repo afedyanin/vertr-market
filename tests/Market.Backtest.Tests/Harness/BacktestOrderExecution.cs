@@ -1,7 +1,7 @@
 ﻿using Market.Core.Models;
 using Market.Core.OrderProcessing;
 
-namespace Market.Backtest.Tests;
+namespace Market.Backtest.Tests.Harness;
 
 public class BacktestOrderExecution
 {
@@ -24,22 +24,24 @@ public class BacktestOrderExecution
     public (IEnumerable<MyTrade> trades, CommissionEntry commission) Execute(PairTradingSignal signal, PostOrderRequest postRequest)
     {
         var book = postRequest.Asset.Id == signal.BookX.AssetId ? signal.BookX : signal.BookY;
-        var trades = FillTrades(postRequest.StrategyId, postRequest.QtyLots, book);
-        var commissionValue = trades.Sum(t => t.Price * t.Qty) * _commissionRate;
+        var trades = FillTrades(postRequest, book);
+        var commissionValue = Math.Abs(trades.Sum(t => t.Price * t.Qty) * _commissionRate);
 
         var entry = new CommissionEntry
         {
             AssetId = postRequest.Asset.Id,
             StrategyId = postRequest.StrategyId,
-            Commission = commissionValue
+            Value = commissionValue
         };
 
         return (trades, entry);
     }
 
-    private IEnumerable<MyTrade> FillTrades(Guid strategyId, long qtyLots, OrderBookDepth book)
+    private IEnumerable<MyTrade> FillTrades(PostOrderRequest postRequest, OrderBookDepth book)
     {
         var result = new List<MyTrade>();
+
+        var qtyLots = postRequest.QtyLots;
 
         if (qtyLots == 0 || book is null)
         {
@@ -93,7 +95,8 @@ public class BacktestOrderExecution
 
                 result.Add(new MyTrade
                 {
-                    StrategyId = strategyId,
+                    SignalSequentialId = postRequest.SignalSequentialId,
+                    StrategyId = postRequest.StrategyId,
                     OrderId = orderId,
                     TradeId = $"{orderId}-{tradeIndex}",
                     AssetId = book.AssetId,

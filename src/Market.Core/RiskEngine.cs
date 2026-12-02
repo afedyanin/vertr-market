@@ -68,6 +68,7 @@ public class RiskEngine
                 {
                     result.Add(new PostOrderRequest
                     {
+                        SignalSequentialId = signal.SequentialId,
                         Asset = assetX,
                         Price = decimal.Zero,
                         QtyLots = closeX,
@@ -81,6 +82,7 @@ public class RiskEngine
                 {
                     result.Add(new PostOrderRequest
                     {
+                        SignalSequentialId = signal.SequentialId,
                         Asset = assetY,
                         Price = decimal.Zero,
                         QtyLots = closeY,
@@ -130,6 +132,7 @@ public class RiskEngine
             {
                 result.Add(new PostOrderRequest
                 {
+                    SignalSequentialId = signal.SequentialId,
                     Asset = assetX,
                     Price = decimal.Zero,
                     QtyLots = -xQtyLots,
@@ -143,6 +146,7 @@ public class RiskEngine
             {
                 result.Add(new PostOrderRequest
                 {
+                    SignalSequentialId = signal.SequentialId,
                     Asset = assetY,
                     Price = decimal.Zero,
                     QtyLots = yQtyLots,
@@ -161,6 +165,7 @@ public class RiskEngine
             {
                 result.Add(new PostOrderRequest
                 {
+                    SignalSequentialId = signal.SequentialId,
                     Asset = assetX,
                     Price = decimal.Zero,
                     QtyLots = xQtyLots,
@@ -174,6 +179,7 @@ public class RiskEngine
             {
                 result.Add(new PostOrderRequest
                 {
+                    SignalSequentialId = signal.SequentialId,
                     Asset = assetY,
                     Price = decimal.Zero,
                     QtyLots = -yQtyLots,

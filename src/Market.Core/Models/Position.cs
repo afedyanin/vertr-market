@@ -103,6 +103,11 @@ public class Position
         }
     }
 
+    public override string ToString()
+    {
+        return $"AssetId={AssetId} Qty={Quantity} Price={Price} Cach={Cash} Comission={Commission} State={State}";
+    }
+
     public void UpdateCommission(decimal commission)
     {
         Commission += commission;

@@ -15,6 +15,8 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
     private readonly int _warmupTicks;
     private readonly double _priceRatio;
 
+    private long _signalSequentialId = 0L;
+
     private DateTime _lastProcessedTimestamp = DateTime.MinValue;
 
     private int _processedTicks;
@@ -100,6 +102,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 
         var signal = new PairTradingSignal
         {
+            SequentialId = _signalSequentialId++,
             StrategyId = StrategyId,
             BookX = _lastDepthX,
             BookY = _lastDepthY,

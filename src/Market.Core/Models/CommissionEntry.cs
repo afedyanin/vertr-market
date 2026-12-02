@@ -6,5 +6,5 @@ public class CommissionEntry
 
     public ushort AssetId { get; init; }
 
-    public decimal Commission { get; init; }
+    public decimal Value { get; init; }
 }
