@@ -55,11 +55,11 @@ public class RiskEngine
                 AssetId = assetY.Id,
             };
 
+        var closeX = -posX.GetQtyLots(assetX.LotSize);
+        var closeY = -posY.GetQtyLots(assetY.LotSize);
+
         if (signal.SignalType == PairTradingSignalType.Close)
         {
-            var closeX = -posX.GetQtyLots(assetX.LotSize);
-            var closeY = -posY.GetQtyLots(assetY.LotSize);
-
             if (closeX != 0 || closeY != 0)
             {
                 _logger.LogInformation("Creating request to close positions: AssetX={AssetX} XQtyLots={XQtyLots} AssetY={AssetY} YQtyLots={YQtyLots}", assetX.Id, closeX, assetY.Id, closeY);
@@ -143,7 +143,7 @@ public class RiskEngine
                     SignalSequentialId = signal.SequentialId,
                     Asset = assetX,
                     Price = decimal.Zero,
-                    QtyLots = -xQtyLots,
+                    QtyLots = -xQtyLots + closeX,
                     RequestId = Guid.NewGuid(),
                     StrategyId = signal.StrategyId,
                     Timestamp = signal.Timestamp,
@@ -157,7 +157,7 @@ public class RiskEngine
                     SignalSequentialId = signal.SequentialId,
                     Asset = assetY,
                     Price = decimal.Zero,
-                    QtyLots = yQtyLots,
+                    QtyLots = yQtyLots + closeY,
                     RequestId = Guid.NewGuid(),
                     StrategyId = signal.StrategyId,
                     Timestamp = signal.Timestamp,
@@ -176,7 +176,7 @@ public class RiskEngine
                     SignalSequentialId = signal.SequentialId,
                     Asset = assetX,
                     Price = decimal.Zero,
-                    QtyLots = xQtyLots,
+                    QtyLots = xQtyLots + closeX,
                     RequestId = Guid.NewGuid(),
                     StrategyId = signal.StrategyId,
                     Timestamp = signal.Timestamp,
@@ -190,7 +190,7 @@ public class RiskEngine
                     SignalSequentialId = signal.SequentialId,
                     Asset = assetY,
                     Price = decimal.Zero,
-                    QtyLots = -yQtyLots,
+                    QtyLots = -yQtyLots + closeY,
                     RequestId = Guid.NewGuid(),
                     StrategyId = signal.StrategyId,
                     Timestamp = signal.Timestamp,
