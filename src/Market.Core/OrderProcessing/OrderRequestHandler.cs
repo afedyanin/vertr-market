@@ -34,19 +34,19 @@ public class OrderRequestHandler
         }
     }
 
-    public Guid? GetStrategyId(string orderId)
+    public (Guid? strategyId, long? signalId) GetCorrelationData(string orderId)
     {
         if (!_orderId2RequestId.TryGetValue(orderId, out var mapping))
         {
-            return null;
+            return (null, null);
         }
 
-        if (!_requestId2StrategyId.TryGetValue(mapping.RequestId, out var strategy))
+        if (!_requestId2StrategyId.TryGetValue(mapping.RequestId, out var strategyMaping))
         {
-            return null;
+            return (null, null);
         }
 
-        return strategy.StrategyId;
+        return (strategyMaping.StrategyId, strategyMaping.SignalSequentialId);
     }
 
     public void SweepExpiredState()
@@ -79,8 +79,9 @@ public class OrderRequestHandler
     {
         var requestId = request.RequestId;
         var strategyId = request.StrategyId;
+        var sequentialId = request.SignalSequentialId;
 
-        _requestId2StrategyId[request.RequestId] = new StrategyMapping(strategyId, DateTimeOffset.UtcNow);
+        _requestId2StrategyId[request.RequestId] = new StrategyMapping(strategyId, sequentialId, DateTimeOffset.UtcNow);
 
         var result = await _executionEngine.PostOrderAsync(request, cancellationToken);
 
@@ -93,10 +94,9 @@ public class OrderRequestHandler
         if (result.Outcome == PostOrderOutcome.Succeeded)
         {
             _orderId2RequestId[result.OrderId!] = new OrderMapping(requestId, DateTimeOffset.UtcNow);
-            // TODO: Handle comission
         }
     }
 
     private readonly record struct OrderMapping(Guid RequestId, DateTimeOffset CreatedAt);
-    private readonly record struct StrategyMapping(Guid StrategyId, DateTimeOffset CreatedAt);
+    private readonly record struct StrategyMapping(Guid StrategyId, long SignalSequentialId, DateTimeOffset CreatedAt);
 }

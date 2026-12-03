@@ -40,7 +40,7 @@ internal static class TinvestMapper
             asksBuffer);
     }
 
-    public static IEnumerable<MyTrade> ToMyTrades(OrderTrades orderTrades, ushort assetId, Guid? strategyId)
+    public static IEnumerable<MyTrade> ToMyTrades(OrderTrades orderTrades, ushort assetId, Guid? strategyId, long? SignalSequentialId)
     {
         var direction = orderTrades.Direction == OrderDirection.Sell ? -1 : orderTrades.Direction == OrderDirection.Buy ? 1 : 0;
 
@@ -50,6 +50,7 @@ internal static class TinvestMapper
             {
                 AssetId = assetId,
                 StrategyId = strategyId,
+                SignalSequentialId = SignalSequentialId,
                 TradeId = trade.TradeId,
                 OrderId = orderTrades.OrderId,
                 Price = trade.Price,

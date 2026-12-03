@@ -16,8 +16,8 @@ public class TradesHandler
         _orderExecutionEngine = orderExecutionEngine;
     }
 
-    public void PublishPendingTrades(string orderId, Guid strategyId)
-        => _orderExecutionEngine.PublishTrades(_pendingTrades.TryDrain(orderId, strategyId));
+    public void PublishPendingTrades(string orderId, Guid strategyId, long signalId)
+        => _orderExecutionEngine.PublishTrades(_pendingTrades.TryDrain(orderId, strategyId, signalId));
 
     public void HandleTrades(string orderId, Guid? strategyId, MyTrade[] trades)
     {
@@ -29,10 +29,11 @@ public class TradesHandler
 
         var entry = _pendingTrades.Add(orderId, trades);
 
-        if (_orderExecutionEngine.GetStrategyId(orderId) is { } lateResolved)
+        (var resolvedStrategyId, var signalId) = _orderExecutionEngine.GetCorrelationData(orderId);
+        if (resolvedStrategyId.HasValue && signalId.HasValue)
         {
-            _orderExecutionEngine.PublishTrades(_pendingTrades.TryDrain(orderId, lateResolved));
-            _orderExecutionEngine.PublishTrades(_pendingTrades.Drain(entry, lateResolved));
+            _orderExecutionEngine.PublishTrades(_pendingTrades.TryDrain(orderId, resolvedStrategyId.Value, signalId.Value));
+            _orderExecutionEngine.PublishTrades(_pendingTrades.Drain(entry, resolvedStrategyId.Value, signalId.Value));
         }
     }
 

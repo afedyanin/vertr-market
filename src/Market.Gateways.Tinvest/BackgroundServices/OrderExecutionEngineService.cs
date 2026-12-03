@@ -56,7 +56,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
         _tradesHandler = new TradesHandler(this);
     }
 
-    public Guid? GetStrategyId(string orderId) => _orderRequestHandler.GetStrategyId(orderId);
+    public (Guid? strategyId, long? signalId) GetCorrelationData(string orderId) => _orderRequestHandler.GetCorrelationData(orderId);
 
     public async Task<Core.OrderProcessing.PostOrderResponse> PostOrderAsync(Core.OrderProcessing.PostOrderRequest postRequest, CancellationToken cancellationToken)
     {
@@ -101,7 +101,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
             }
 
             var orderId = tinvestResponse.OrderId;
-            _tradesHandler.PublishPendingTrades(orderId, strategyId);
+            _tradesHandler.PublishPendingTrades(orderId, strategyId, postRequest.SignalSequentialId);
             PublishCommission(strategyId, assetId, tinvestResponse.ExecutedCommission);
 
             return new Core.OrderProcessing.PostOrderResponse
@@ -234,8 +234,8 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
                     continue;
                 }
 
-                var strategyId = GetStrategyId(orderId);
-                var trades = TinvestMapper.ToMyTrades(orderTrades, asset.Id, strategyId).ToArray();
+                (var strategyId, var signalId) = GetCorrelationData(orderId);
+                var trades = TinvestMapper.ToMyTrades(orderTrades, asset.Id, strategyId, signalId).ToArray();
 
                 if (trades.Length == 0)
                 {

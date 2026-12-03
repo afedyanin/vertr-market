@@ -7,5 +7,5 @@ public interface IOrderExecutionEngine
     public Task<PostOrderResponse> PostOrderAsync(PostOrderRequest postRequest, CancellationToken cancellationToken);
     public void PublishTrades(IEnumerable<MyTrade> trades);
 
-    public Guid? GetStrategyId(string orderId);
+    public (Guid? strategyId, long? signalId) GetCorrelationData(string orderId);
 }

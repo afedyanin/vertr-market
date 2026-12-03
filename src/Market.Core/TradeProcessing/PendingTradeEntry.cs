@@ -35,13 +35,13 @@ public sealed class PendingTradeEntry
         }
     }
 
-    internal IReadOnlyList<MyTrade> Drain(Guid strategyId)
+    internal IReadOnlyList<MyTrade> Drain(Guid strategyId, long signalId)
     {
         var drained = new List<MyTrade>(_trades.Count);
 
         while (_trades.TryDequeue(out var trade))
         {
-            drained.Add(trade with { StrategyId = strategyId });
+            drained.Add(trade with { StrategyId = strategyId, SignalSequentialId = signalId });
         }
 
         return drained;

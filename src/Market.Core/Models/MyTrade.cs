@@ -3,7 +3,7 @@ namespace Market.Core.Models;
 
 public record MyTrade
 {
-    public long SignalSequentialId { get; set; }
+    public long? SignalSequentialId { get; set; }
     public Guid? StrategyId { get; set; }
     public string? OrderId { get; init; }
     public string? TradeId { get; init; }
@@ -14,6 +14,6 @@ public record MyTrade
 
     public override string ToString()
     {
-        return $"Signal={SignalSequentialId} T={Timestamp:O} P={Price} Q={Qty} V={Price * Qty}";
+        return $"#{SignalSequentialId} A={AssetId} T={Timestamp:O} P={Price} Q={Qty} V={Price * Qty} Strategy={StrategyId}";
     }
 }

@@ -58,23 +58,23 @@ public sealed class PendingTradeBuffer
     /// <summary>
     /// Removes the entry (if it is still in the dictionary) and returns the accumulated trades.
     /// </summary>
-    public IReadOnlyList<MyTrade> TryDrain(string orderId, Guid strategyId)
+    public IReadOnlyList<MyTrade> TryDrain(string orderId, Guid strategyId, long signalId)
     {
         if (!_entries.TryRemove(orderId, out var entry))
         {
             return [];
         }
 
-        return Drain(entry, strategyId);
+        return Drain(entry, strategyId, signalId);
     }
 
     /// <summary>
     /// Drains a specific handle even if the entry has already been removed from the dictionary.
     /// </summary>
-    public IReadOnlyList<MyTrade> Drain(PendingTradeEntry entry, Guid strategyId)
+    public IReadOnlyList<MyTrade> Drain(PendingTradeEntry entry, Guid strategyId, long signalId)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return entry.Drain(strategyId);
+        return entry.Drain(strategyId, signalId);
     }
 
     /// <summary>
