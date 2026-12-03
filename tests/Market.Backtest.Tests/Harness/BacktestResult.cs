@@ -5,6 +5,8 @@ namespace Market.Backtest.Tests.Harness;
 
 public class BacktestResult
 {
+    public required AlgoMetadata Algo { get; set; }
+
     public required Portfolio Portfolio { get; init; }
 
     public List<PairTradingSignal> Signals { get; init; } = [];

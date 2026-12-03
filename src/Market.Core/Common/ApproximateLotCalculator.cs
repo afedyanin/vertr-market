@@ -6,7 +6,7 @@ public static class ApproximateLotCalculator
         double beta,
         int lotSizeX = 1,
         int lotSizeY = 1,
-        int maxLots = 10)
+        int maxLots = 100)
     {
         if (lotSizeX <= 0 || lotSizeY <= 0)
         {

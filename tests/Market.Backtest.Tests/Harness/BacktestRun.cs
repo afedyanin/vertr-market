@@ -42,7 +42,7 @@ public class BacktestRun
         var portfolioRepository = new PortfolioRepository();
         var portfolio = portfolioRepository.GetOrCreate(strategy.StrategyId);
         var riskEngine = new RiskEngine(portfolioRepository, provider, NullLoggerFactory.Instance, _feeRate);
-        var btResult = new BacktestResult { Portfolio = portfolio };
+        var btResult = new BacktestResult { Algo = algoMetadata, Portfolio = portfolio };
 
         PairTradingSignal? lastSignal = null;
 

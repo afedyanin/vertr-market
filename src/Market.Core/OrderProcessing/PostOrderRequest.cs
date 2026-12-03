@@ -21,6 +21,6 @@ public record class PostOrderRequest
 
     public override string ToString()
     {
-        return $"Signal={SignalSequentialId} T={Timestamp:O} Asset={Asset.Id} QtyLots={QtyLots} P={Price}";
+        return $"#{SignalSequentialId} T={Timestamp:O} A={Asset.Id} QL={QtyLots} P={Price}";
     }
 }

@@ -21,18 +21,21 @@ public class BacktestSampleTests
         var bt = new BacktestRun(backtestOptions);
         var result = await bt.RunBacktest(booksFilePath, strategyFilePath, staticDataPath);
 
+        Console.WriteLine($"Strategy: {result.Algo}");
+        Console.WriteLine("================================");
         DumpPortfolio(result.Portfolio);
         Console.WriteLine("================================");
-        DumpSignals(result.Signals, result.PostOrderRequests);
+        DumpSignals(result.Signals, result.PostOrderRequests, result.Portfolio.Trades);
         Console.WriteLine("================================");
 
         Assert.Pass();
     }
 
-    private static void DumpSignals(IEnumerable<PairTradingSignal> signals, IEnumerable<PostOrderRequest> requests)
+    private static void DumpSignals(
+        IEnumerable<PairTradingSignal> signals,
+        IEnumerable<PostOrderRequest> requests,
+        IEnumerable<MyTrade> trades)
     {
-        var lastSignalType = PairTradingSignalType.Nop;
-
         foreach (var signal in signals)
         {
             if (signal.SignalType == PairTradingSignalType.Nop)
@@ -40,29 +43,20 @@ public class BacktestSampleTests
                 continue;
             }
 
-            if (signal.SignalType != lastSignalType)
+            var found = requests.Where(r => r.SignalSequentialId == signal.SequentialId);
+            if (found.Any())
             {
-                Console.WriteLine($"# {signal}");
-                lastSignalType = signal.SignalType;
-                DumpRequests(requests, signal.SequentialId);
-            }
-        }
-    }
+                Console.WriteLine(signal);
+                foreach (var request in found)
+                {
+                    Console.WriteLine($"\tORD => {request}");
+                }
 
-    private static void DumpRequests(IEnumerable<PostOrderRequest> requests, long sequentialId)
-    {
-        var found = requests.Where(r => r.SignalSequentialId == sequentialId);
-
-        if (found.Any())
-        {
-            foreach (var request in found)
-            {
-                Console.WriteLine($"===> {request}");
+                foreach (var trade in trades.Where(t => t.SignalSequentialId == signal.SequentialId))
+                {
+                    Console.WriteLine($"\tTR ==> {trade}");
+                }
             }
-        }
-        else
-        {
-            Console.WriteLine("===> skipping");
         }
     }
 
@@ -87,15 +81,9 @@ public class BacktestSampleTests
         foreach (var trade in portfolio.Trades.GroupBy(c => c.AssetId))
         {
             Console.WriteLine($"Trades by AssetId={trade.Key} Value={trade.Sum(t => t.Qty * t.Price)}");
-
-            var count = 0;
-            foreach (var entry in trade.OrderBy(t => t.Timestamp))
-            {
-                Console.WriteLine($"##{count++} {entry}");
-            }
         }
 
         Console.WriteLine("--------------------------------");
-        Console.WriteLine($"Tratdes count={portfolio.Trades.Length} Commisions count={portfolio.Commissions.Length}");
+        Console.WriteLine($"Trades count={portfolio.Trades.Length} Commisions count={portfolio.Commissions.Length}");
     }
 }

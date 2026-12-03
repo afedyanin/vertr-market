@@ -33,6 +33,12 @@ public record class AlgoMetadata
     public Dictionary<string, double> AlgoParams { get; init; } = [];
     public required string AlgoType { get; init; }
 
+    public override string ToString()
+    {
+        var items = string.Join(';', AlgoParams.Select(p => $"{p.Key}={p.Value:N}"));
+        return $"{AlgoType} X={AssetX} Y={AssetY} StrategyId={StrategyId} Params=[{items}]";
+    }
+
     public double GetDouble(string key, double defaultValue)
     {
         var value = AlgoParams.GetValueOrDefault(key, defaultValue);

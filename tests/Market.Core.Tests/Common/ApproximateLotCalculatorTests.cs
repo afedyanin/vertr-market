@@ -8,6 +8,7 @@ public class ApproximateLotCalculatorTests
 {
     [TestCase(0.73, 100, 10)]
     [TestCase(0.73, 10, 100)]
+    [TestCase(100, 1, 100)]
     public void CalculateBestApproximation_MySample(double beta, int lotSizeX, int lotSizeY)
     {
         (var lotsX, var lotsY) = ApproximateLotCalculator.CalculateLots(beta, lotSizeX, lotSizeY, maxLots: 20);
@@ -21,6 +22,7 @@ public class ApproximateLotCalculatorTests
     [TestCase(0.1)]
     [TestCase(2.1)]
     [TestCase(1.47)]
+    [TestCase(100.0)]
     public void CalculateBestApproximation_MySampleBeta(double beta)
     {
         (var lotsX, var lotsY) = ApproximateLotCalculator.CalculateLots(beta);

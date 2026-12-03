@@ -34,7 +34,7 @@ public record PairTradingSignal
 
     public override string ToString()
     {
-        return $"{SequentialId} T={Timestamp:O} {SignalType} Beta={Beta} Spread={Spread} Zscore={ZScore} X={BookX.AssetId}; Y={BookY.AssetId}; StrategyId={StrategyId}";
+        return $"#{SequentialId} T={Timestamp:O} {SignalType} Beta={Beta} Spread={Spread} Zscore={ZScore} X={BookX.AssetId} PX={BookX.MidPrice:N} Y={BookY.AssetId} PY={BookY.MidPrice}";
     }
 }
 
