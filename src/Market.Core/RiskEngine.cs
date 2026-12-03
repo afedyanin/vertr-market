@@ -99,25 +99,33 @@ public class RiskEngine
             return result;
         }
 
-        if (posY.State != PositionState.None || posX.State != PositionState.None)
+        if (HaveSameDirection(signal, posX, posY))
         {
-            _logger.LogInformation("One of position is already opened. Trading signal skipped.");
+            _logger.LogInformation("Positions are already opened. Trading signal skipped.");
             return result;
         }
 
-        var maxLots = Math.Min(assetX.MaxLots, assetY.MaxLots);
+        if (IsOneClosed(posX, posY))
+        {
+            _logger.LogInformation("One of position is opened while another is closed.  Trading signal skipped.");
+            return result;
+        }
 
-        (int xQtyLots, int yQtyLots) = ApproximateLotCalculator.CalculateLots(
+        var midPriceX = signal.BookX.MidPrice ?? 0;
+        var midPriceY = signal.BookY.MidPrice ?? 0;
+
+        var hedgeResult = HedgeCalculator.CalculateOptimalLots(
             signal.Beta,
             assetX.LotSize,
             assetY.LotSize,
-            maxLots);
+            assetX.MaxLots,
+            assetY.MaxLots);
+
+        var xQtyLots = hedgeResult.LotsX;
+        var yQtyLots = hedgeResult.LotsY;
 
         // Ожидаемая прибыль от возврата спреда должна покрывать комиссии.
-        var midPriceX = signal.BookX.MidPrice ?? 0;
-        var midPriceY = signal.BookY.MidPrice ?? 0;
         var positionFee = (_feeRate * xQtyLots * assetX.LotSize * midPriceX) + (_feeRate * yQtyLots * assetY.LotSize * midPriceY);
-
         var expectedProfit = Math.Abs(signal.Spread) * yQtyLots * assetY.LotSize;
 
         if (expectedProfit <= positionFee)
@@ -193,5 +201,34 @@ public class RiskEngine
         }
 
         return result;
+    }
+
+    private static bool HaveSameDirection(PairTradingSignal signal, Position posX, Position posY)
+    {
+        if (signal.SignalType == PairTradingSignalType.ShortXLongY)
+        {
+            return posX.State == PositionState.Short && posY.State == PositionState.Long;
+        }
+
+        if (signal.SignalType == PairTradingSignalType.LongXShortY)
+        {
+            return posX.State == PositionState.Long && posY.State == PositionState.Short;
+        }
+
+        return false;
+    }
+    private static bool IsOneClosed(Position posX, Position posY)
+    {
+        if (posY.State != PositionState.None && posX.State == PositionState.None)
+        {
+            return true;
+        }
+
+        if (posY.State == PositionState.None && posX.State != PositionState.None)
+        {
+            return true;
+        }
+
+        return false;
     }
 }

@@ -4,26 +4,12 @@ public record class AlgoMetadata
 {
     public static class Keys
     {
-        public const string InitialBeta = nameof(InitialBeta);
-        public const string InitialErrorCovariance = nameof(InitialErrorCovariance);
-        public const string Q = nameof(Q);
-        public const string R = nameof(R);
         public const string Delta = nameof(Delta);
         public const string ObsNoise = nameof(ObsNoise);
-        public const string LotSizeX = nameof(LotSizeX);
-        public const string LotSizeY = nameof(LotSizeY);
         public const string EntryThreshold = nameof(EntryThreshold);
         public const string ExitThreshold = nameof(ExitThreshold);
-        public const string RequiredYQty = nameof(RequiredYQty);
-        public const string FeeRateX = nameof(FeeRateX);
-        public const string FeeRateY = nameof(FeeRateY);
-        public const string MaxLots = nameof(MaxLots);
         public const string WarmupTicks = nameof(WarmupTicks);
         public const string MaxHoldingSeconds = nameof(MaxHoldingSeconds);
-        public const string MaxAbsZScore = nameof(MaxAbsZScore);
-        public const string EntryIntensityPerMinute = nameof(EntryIntensityPerMinute);
-        public const string ExitIntensityPerMinute = nameof(ExitIntensityPerMinute);
-        public const string RandomSeed = nameof(RandomSeed);
         public const string PriceRatio = nameof(PriceRatio); // PriceX = PriceRatio * PriceX (normalizes X before the filter)
     }
 

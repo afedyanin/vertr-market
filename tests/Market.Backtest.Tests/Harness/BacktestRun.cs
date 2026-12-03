@@ -68,8 +68,15 @@ public class BacktestRun
             lastSignal = signal;
             btResult.Signals.Add(signal);
             var requests = riskEngine.HandleTradingSignal(signal);
-            btResult.PostOrderRequests.AddRange(requests);
+
+            if (!requests.Any())
+            {
+                continue;
+            }
+
             ExecuteRequests(portfolio, signal, requests);
+            btResult.PostOrderRequests.AddRange(requests);
+            btResult.PositionsHistory.Add(PortfolioSnapshot.Create(signal.Timestamp, signal.SequentialId, portfolio));
         }
 
         if (lastSignal is null)

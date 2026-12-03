@@ -1,6 +1,5 @@
 ﻿using Market.Backtest.Tests.Harness;
 using Market.Core.Models;
-using Market.Core.OrderProcessing;
 
 namespace Market.Backtest.Tests;
 
@@ -12,10 +11,10 @@ public class BacktestRunTests
     {
         var backtestOptions = new BacktestExecutionOptions
         {
-            CommissionPercent = 0.05,
-            MaxLevelParticipation = 0.9,
+            CommissionPercent = 0.0,
+            MaxLevelParticipation = 1.0,
             MaxTradeLots = 10,
-            SlippagePercent = 10
+            SlippagePercent = 0.0
         };
 
         var bt = new BacktestRun(backtestOptions);
@@ -25,25 +24,30 @@ public class BacktestRunTests
         Console.WriteLine("================================");
         DumpPortfolio(result.Portfolio);
         Console.WriteLine("================================");
-        DumpSignals(result.Signals, result.PostOrderRequests, result.Portfolio.Trades);
-        Console.WriteLine("================================");
-
+        DumpSignals(result);
         Assert.Pass();
     }
 
-    private static void DumpSignals(
-        IEnumerable<PairTradingSignal> signals,
-        IEnumerable<PostOrderRequest> requests,
-        IEnumerable<MyTrade> trades)
+    private static void DumpSelectedSignals(long[] signalIds, IEnumerable<PairTradingSignal> signals)
     {
-        foreach (var signal in signals)
+        var selected = signals.Where(t => signalIds.Contains(t.SequentialId));
+
+        foreach (var signal in selected.OrderBy(s => s.SequentialId))
+        {
+            Console.WriteLine(signal);
+        }
+    }
+
+    private static void DumpSignals(BacktestResult btr)
+    {
+        foreach (var signal in btr.Signals)
         {
             if (signal.SignalType == PairTradingSignalType.Nop)
             {
                 continue;
             }
 
-            var found = requests.Where(r => r.SignalSequentialId == signal.SequentialId);
+            var found = btr.PostOrderRequests.Where(r => r.SignalSequentialId == signal.SequentialId);
             if (found.Any())
             {
                 Console.WriteLine(signal);
@@ -52,9 +56,19 @@ public class BacktestRunTests
                     Console.WriteLine($"\tORD => {request}");
                 }
 
-                foreach (var trade in trades.Where(t => t.SignalSequentialId == signal.SequentialId))
+                foreach (var trade in btr.Portfolio.Trades.Where(t => t.SignalSequentialId == signal.SequentialId))
                 {
                     Console.WriteLine($"\t\tTR ==> {trade}");
+                }
+
+                var snapshot = btr.PositionsHistory.SingleOrDefault(p => p.TradingSignalId == signal.SequentialId);
+
+                if (snapshot is not null)
+                {
+                    foreach (var pos in snapshot.Positions)
+                    {
+                        Console.WriteLine($"\t\t\tPOS ===> {pos}");
+                    }
                 }
             }
         }

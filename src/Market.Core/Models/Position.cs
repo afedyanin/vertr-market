@@ -13,6 +13,22 @@ public class Position
 
     public int GetQtyLots(int lotSize) => ToLots(Quantity / lotSize);
 
+    public Position Clone()
+    {
+        lock (_lock)
+        {
+            return new Position
+            {
+                AssetId = AssetId,
+                Cash = Cash,
+                Commission = Commission,
+                Price = Price,
+                Quantity = Quantity,
+                State = State
+            };
+        }
+    }
+
     /// <summary>
     /// Updates the position state when a new trade is executed.
     /// </summary>

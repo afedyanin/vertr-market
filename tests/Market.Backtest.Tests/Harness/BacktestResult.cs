@@ -12,4 +12,6 @@ public class BacktestResult
     public List<PairTradingSignal> Signals { get; init; } = [];
 
     public List<PostOrderRequest> PostOrderRequests { get; init; } = [];
+
+    public List<PortfolioSnapshot> PositionsHistory { get; init; } = [];
 }

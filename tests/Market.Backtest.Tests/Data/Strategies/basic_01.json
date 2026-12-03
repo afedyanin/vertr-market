@@ -6,8 +6,7 @@
   "algoParams": {
     "EntryThreshold": 0.01,
     "ExitThreshold": 0.001,
-    "MaxLots": 10,
     "WarmupTicks": 50,
-    "PriceRatio":  100
+    "PriceRatio":  1.0
   }
 }

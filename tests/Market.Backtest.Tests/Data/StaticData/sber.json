@@ -8,12 +8,13 @@
     "name": "Сбербанк",
     "currency": "rub",
     "expDate": null,
-    "lotSize": 1,
+    "lotSize": 10,
     "minPriceIncrement": 0.01,
     "basicAssetSize": null,
     "basicAsset": null,
     "assetType": "Common",
-    "assetKind": null
+    "assetKind": null,
+    "maxLots":  200
   },
   {
     "id": 11,
@@ -47,7 +48,8 @@
     "basicAssetSize": 100,
     "basicAsset": "SBER",
     "assetType": "TYPE_SECURITY",
-    "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY"
+    "assetKind": "DELIVERY_TYPE_PHYSICAL_DELIVERY",
+    "maxLots": 10
   },
 {
   "id": 13,

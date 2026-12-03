@@ -101,7 +101,7 @@ public class BacktestOrderExecution
                     TradeId = $"{orderId}-{tradeIndex}",
                     AssetId = book.AssetId,
                     Timestamp = book.Timestamp,
-                    Qty = signedLots,
+                    Qty = signedLots, // TODO: Fix it
                     Price = price,
                 });
 
