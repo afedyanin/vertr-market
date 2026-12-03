@@ -66,40 +66,40 @@ public class CollectMarketStatsTest
         {
             Min = steps.Min(s => s.Beta),
             Max = steps.Max(s => s.Beta),
-            Median = steps.Average(s => s.Beta),
-            //StdDev = ???
+            Mean = steps.Average(s => s.Beta),
+            StdDev = StandardDeviation(steps.Select(s => s.Beta)),
         };
 
         var zScoreStats = new BasicStats()
         {
             Min = steps.Min(s => s.ZScore),
             Max = steps.Max(s => s.ZScore),
-            Median = steps.Average(s => s.ZScore),
-            //StdDev = ???
+            Mean = steps.Average(s => s.ZScore),
+            StdDev = StandardDeviation(steps.Select(s => s.ZScore)),
         };
 
         var spreadStats = new BasicStats()
         {
             Min = steps.Min(s => s.Spread),
             Max = steps.Max(s => s.Spread),
-            Median = steps.Average(s => s.Spread),
-            //StdDev = ???
+            Mean = steps.Average(s => s.Spread),
+            StdDev = StandardDeviation(steps.Select(s => s.Spread)),
         };
 
         var xStats = new BasicStats()
         {
             Min = steps.Min(s => s.X),
             Max = steps.Max(s => s.X),
-            Median = steps.Average(s => s.X),
-            //StdDev = ???
+            Mean = steps.Average(s => s.X),
+            StdDev = StandardDeviation(steps.Select(s => s.X)),
         };
 
         var yStats = new BasicStats()
         {
             Min = steps.Min(s => s.Y),
             Max = steps.Max(s => s.Y),
-            Median = steps.Average(s => s.Y),
-            //StdDev = ???
+            Mean = steps.Average(s => s.Y),
+            StdDev = StandardDeviation(steps.Select(s => s.Y)),
         };
 
         Console.WriteLine($"Total steps: {steps.Count}");
@@ -112,16 +112,30 @@ public class CollectMarketStatsTest
         Assert.Pass();
     }
 
+    // Sample standard deviation (n - 1), matching PairKalmanFilterTests convention.
+    private static double StandardDeviation(IEnumerable<double> values)
+    {
+        var samples = values as IReadOnlyCollection<double> ?? values.ToList();
+        if (samples.Count < 2)
+        {
+            return 0.0;
+        }
+
+        var mean = samples.Average();
+        var variance = samples.Sum(value => Math.Pow(value - mean, 2)) / (samples.Count - 1);
+        return Math.Sqrt(variance);
+    }
+
     private sealed record BasicStats
     {
         public double Min { get; init; }
         public double Max { get; init; }
-        public double Median { get; init; }
+        public double Mean { get; init; }
         public double StdDev { get; init; }
 
         public override string ToString()
         {
-            return $"Min={Min:N6} Max={Max:N6} Median={Median:N6} StdDev={StdDev:N6}";
+            return $"Min={Min:N6} Max={Max:N6} Mean={Mean:N6} StdDev={StdDev:N6}";
         }
     }
 }

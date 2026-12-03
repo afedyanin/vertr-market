@@ -35,7 +35,7 @@ public record class AlgoMetadata
 
     public override string ToString()
     {
-        var items = string.Join(';', AlgoParams.Select(p => $"{p.Key}={p.Value:N}"));
+        var items = string.Join(';', AlgoParams.Select(p => $"{p.Key}={p.Value:N6}"));
         return $"{AlgoType} X={AssetX} Y={AssetY} StrategyId={StrategyId} Params=[{items}]";
     }
 

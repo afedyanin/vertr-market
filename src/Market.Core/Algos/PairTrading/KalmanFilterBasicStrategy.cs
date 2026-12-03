@@ -133,7 +133,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         else if (zScore < -_entryThreshold)
         {
             // Y is cheap relative to X: Short X, Long Y
-            return PairTradingSignalType.LongYShortX;
+            return PairTradingSignalType.ShortXLongY;
         }
 
         return PairTradingSignalType.Nop;

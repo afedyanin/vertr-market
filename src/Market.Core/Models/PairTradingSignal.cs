@@ -34,14 +34,14 @@ public record PairTradingSignal
 
     public override string ToString()
     {
-        return $"#{SequentialId} T={Timestamp:O} {SignalType} Beta={Beta} Spread={Spread} Zscore={ZScore} X={BookX.AssetId} PX={BookX.MidPrice:N} Y={BookY.AssetId} PY={BookY.MidPrice}";
+        return $"#{SequentialId} T={Timestamp:O} {SignalType} Beta={Beta:N6} Spread={Spread:N6} Zscore={ZScore:N6} X={BookX.AssetId} PX={BookX.MidPrice:N6} Y={BookY.AssetId} PY={BookY.MidPrice:N6}";
     }
 }
 
 public enum PairTradingSignalType
 {
     Nop = 0,
-    LongYShortX = 1,
+    ShortXLongY = 1,
     LongXShortY = 2,
     Close = 3,
 }

@@ -54,7 +54,7 @@ public class BacktestRunTests
 
                 foreach (var trade in trades.Where(t => t.SignalSequentialId == signal.SequentialId))
                 {
-                    Console.WriteLine($"\tTR ==> {trade}");
+                    Console.WriteLine($"\t\tTR ==> {trade}");
                 }
             }
         }

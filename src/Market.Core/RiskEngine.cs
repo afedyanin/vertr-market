@@ -126,7 +126,7 @@ public class RiskEngine
             return result;
         }
 
-        if (signal.SignalType == PairTradingSignalType.LongYShortX)
+        if (signal.SignalType == PairTradingSignalType.ShortXLongY)
         {
             if (xQtyLots != 0)
             {
