@@ -33,16 +33,9 @@ public class PairKalmanFilter
         }
 
         _r = obsNoise;
-        _beta = 0.0;
-        _alpha = 0.0;
-
-        // Initial covariance matrix P_0 = I * 1000
-        _p00 = 1000.0;
-        _p01 = 0.0;
-        _p10 = 0.0;
-        _p11 = 1000.0;
-
         _q = delta / (1.0 - delta);
+
+        Reset();
     }
 
     /// <summary>
@@ -92,7 +85,7 @@ public class PairKalmanFilter
         // NaN/Infinity does not spread through the filter state.
         if (!double.IsFinite(s) || s <= 0.0)
         {
-            return new KalmanStepResult(_beta, _alpha, spread, 0.0);
+            return new KalmanStepResult(_beta, _alpha, spread, 0.0, x, y);
         }
 
         double k0 = (pp00 * x + pp01) / s;
@@ -124,6 +117,6 @@ public class PairKalmanFilter
         // 7. Z-score calculation
         double zScore = spread / Math.Sqrt(s);
 
-        return new KalmanStepResult(_beta, _alpha, spread, zScore);
+        return new KalmanStepResult(_beta, _alpha, spread, zScore, x, y);
     }
 }

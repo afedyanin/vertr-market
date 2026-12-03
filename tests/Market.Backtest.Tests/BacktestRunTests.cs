@@ -5,7 +5,7 @@ using Market.Core.OrderProcessing;
 namespace Market.Backtest.Tests;
 
 [TestFixture]
-public class BacktestSampleTests
+public class BacktestRunTests
 {
     [TestCase("Data\\Books\\books_2026-11-27.bin.gz", "Data\\Strategies\\basic_01.json", "Data\\StaticData")]
     public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath, string staticDataPath)
