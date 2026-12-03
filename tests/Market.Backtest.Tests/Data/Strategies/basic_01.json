@@ -4,7 +4,7 @@
   "assetY": 12,
   "algoType": "KalmanFilterBasicStrategy",
   "algoParams": {
-    "EntryThreshold": 0.01,
+    "EntryThreshold": 1.0,
     "ExitThreshold": 0.001,
     "WarmupTicks": 50,
     "PriceRatio":  1.0

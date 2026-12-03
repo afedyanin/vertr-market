@@ -8,13 +8,13 @@
     "name": "Сбербанк",
     "currency": "rub",
     "expDate": null,
-    "lotSize": 10,
+    "lotSize": 1,
     "minPriceIncrement": 0.01,
     "basicAssetSize": null,
     "basicAsset": null,
     "assetType": "Common",
     "assetKind": null,
-    "maxLots":  200
+    "maxLots":  100
   },
   {
     "id": 11,

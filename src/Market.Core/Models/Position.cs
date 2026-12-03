@@ -121,7 +121,7 @@ public class Position
 
     public override string ToString()
     {
-        return $"AssetId={AssetId} Qty={Quantity} Price={Price} Cach={Cash} Comission={Commission} State={State}";
+        return $"{State} A={AssetId} Q={Quantity} P={Price:N2} M={Cash:N2} F={Commission:N2}";
     }
 
     public void UpdateCommission(decimal commission)

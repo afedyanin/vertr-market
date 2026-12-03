@@ -14,6 +14,6 @@ public record MyTrade
 
     public override string ToString()
     {
-        return $"#{SignalSequentialId} T={Timestamp:O} A={AssetId} P={Price} Q={Qty} V={Price * Qty}";
+        return $"#{SignalSequentialId} A={AssetId} Q={Qty} P={Price:N2} V={Price * Qty:N2}";
     }
 }

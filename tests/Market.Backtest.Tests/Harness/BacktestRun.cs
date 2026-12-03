@@ -2,6 +2,7 @@
 using Market.Core.Algos;
 using Market.Core.Models;
 using Market.Core.OrderProcessing;
+using Market.Core.Repositories;
 using Market.Infrastructure.FileStore;
 using Market.Infrastructure.Repositories;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -32,11 +33,11 @@ public class BacktestRun
         var provider = new JsonStaticDataProvider();
         await provider.LoadFrom(staticDataPath);
 
-        var assetX = provider.GetByAssetId(algoMetadata.AssetX);
-        Assert.That(assetX, Is.Not.Null);
+        var assetX = provider.GetByAssetId(algoMetadata.AssetX) ??
+            throw new InvalidOperationException($"Cannot find asset by Id={algoMetadata.AssetX}");
 
-        var assetY = provider.GetByAssetId(algoMetadata.AssetY);
-        Assert.That(assetY, Is.Not.Null);
+        var assetY = provider.GetByAssetId(algoMetadata.AssetY) ??
+            throw new InvalidOperationException($"Cannot find asset by Id={algoMetadata.AssetY}");
 
         var strategy = AlgoFactory.Create(algoMetadata);
         var portfolioRepository = new PortfolioRepository();
@@ -74,7 +75,7 @@ public class BacktestRun
                 continue;
             }
 
-            ExecuteRequests(portfolio, signal, requests);
+            ExecuteRequests(portfolio, signal, requests, provider);
             btResult.PostOrderRequests.AddRange(requests);
             btResult.PositionsHistory.Add(PortfolioSnapshot.Create(signal.Timestamp, signal.SequentialId, portfolio));
         }
@@ -98,16 +99,20 @@ public class BacktestRun
 
         var closeRequests = riskEngine.HandleTradingSignal(closeSignal);
         btResult.PostOrderRequests.AddRange(closeRequests);
-        ExecuteRequests(portfolio, closeSignal, closeRequests);
+        ExecuteRequests(portfolio, closeSignal, closeRequests, provider);
 
         return btResult;
     }
 
-    private void ExecuteRequests(Portfolio portfolio, PairTradingSignal signal, IEnumerable<PostOrderRequest> requests)
+    private void ExecuteRequests(
+        Portfolio portfolio,
+        PairTradingSignal signal,
+        IEnumerable<PostOrderRequest> requests,
+        IStaticDataProvider staticDataProvider)
     {
         foreach (var request in requests)
         {
-            (var trades, var commission) = _orderExecution.Execute(signal, request);
+            (var trades, var commission) = _orderExecution.Execute(signal, request, staticDataProvider);
 
             if (!trades.Any())
             {
@@ -119,7 +124,10 @@ public class BacktestRun
                 portfolio.Update(trade);
             }
 
-            portfolio.UpdateCommission(commission);
+            if (commission.Value != decimal.Zero)
+            {
+                portfolio.UpdateCommission(commission);
+            }
         }
     }
 }

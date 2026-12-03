@@ -1,5 +1,6 @@
 ﻿using Market.Core.Models;
 using Market.Core.OrderProcessing;
+using Market.Core.Repositories;
 
 namespace Market.Backtest.Tests.Harness;
 
@@ -21,10 +22,17 @@ public class BacktestOrderExecution
         _commissionRate = (decimal)(_executionOptions.CommissionPercent / 100.0);
     }
 
-    public (IEnumerable<MyTrade> trades, CommissionEntry commission) Execute(PairTradingSignal signal, PostOrderRequest postRequest)
+    public (IEnumerable<MyTrade> trades, CommissionEntry commission) Execute(
+        PairTradingSignal signal,
+        PostOrderRequest postRequest,
+        IStaticDataProvider staticDataProvider)
     {
-        var book = postRequest.Asset.Id == signal.BookX.AssetId ? signal.BookX : signal.BookY;
-        var trades = FillTrades(postRequest, book);
+        var assetId = postRequest.Asset.Id;
+        var book = assetId == signal.BookX.AssetId ? signal.BookX : signal.BookY;
+        var asset = staticDataProvider.GetByAssetId(assetId) ??
+            throw new InvalidOperationException($"Cannot find asset by Id={assetId}");
+
+        var trades = FillTrades(postRequest, book, asset.LotSize);
         var commissionValue = Math.Abs(trades.Sum(t => t.Price * t.Qty) * _commissionRate);
 
         var entry = new CommissionEntry
@@ -37,7 +45,7 @@ public class BacktestOrderExecution
         return (trades, entry);
     }
 
-    private IEnumerable<MyTrade> FillTrades(PostOrderRequest postRequest, OrderBookDepth book)
+    private IEnumerable<MyTrade> FillTrades(PostOrderRequest postRequest, OrderBookDepth book, int lotSize)
     {
         var result = new List<MyTrade>();
 
@@ -57,12 +65,12 @@ public class BacktestOrderExecution
             return [];
         }
 
-        var remainingLots = Math.Abs((decimal)qtyLots);
+        var remainingQty = Math.Abs((decimal)qtyLots * lotSize);
         var tradeIndex = 0;
 
         foreach (var level in levels)
         {
-            if (remainingLots <= 0)
+            if (remainingQty <= 0)
             {
                 break;
             }
@@ -72,24 +80,23 @@ public class BacktestOrderExecution
                 continue;
             }
 
-            // Сделками торгуются целые лоты, поэтому доступный объём округляем вниз.
-            var availableLots = decimal.Floor((decimal)level.Size * (decimal)_executionOptions.MaxLevelParticipation);
+            var availableQty = decimal.Floor((decimal)level.Size * lotSize * (decimal)_executionOptions.MaxLevelParticipation);
 
-            if (availableLots <= 0)
+            if (availableQty <= 0)
             {
                 continue;
             }
 
-            var fillLots = Math.Min(remainingLots, availableLots);
+            var fillQty = Math.Min(remainingQty, availableQty);
             var price = (decimal)level.Price * (direction > 0 ? _buyPriceFactor : _sellPriceFactor);
 
             // Дробим исполнение уровня на несколько трейдов, если задан лимит.
-            while (fillLots > 0)
+            while (fillQty > 0)
             {
-                var chunkLots = _executionOptions.MaxTradeLots > 0
-                    ? Math.Min(fillLots, _executionOptions.MaxTradeLots)
-                    : fillLots;
-                var signedLots = direction * chunkLots;
+                var chunkQty = _executionOptions.MaxTradeQty > 0
+                    ? Math.Min(fillQty, _executionOptions.MaxTradeQty)
+                    : fillQty;
+                var signedQty = direction * chunkQty;
 
                 var orderId = Guid.NewGuid().ToString();
 
@@ -101,12 +108,12 @@ public class BacktestOrderExecution
                     TradeId = $"{orderId}-{tradeIndex}",
                     AssetId = book.AssetId,
                     Timestamp = book.Timestamp,
-                    Qty = signedLots, // TODO: Fix it
+                    Qty = signedQty,
                     Price = price,
                 });
 
-                fillLots -= chunkLots;
-                remainingLots -= chunkLots;
+                fillQty -= chunkQty;
+                remainingQty -= chunkQty;
                 tradeIndex++;
             }
         }

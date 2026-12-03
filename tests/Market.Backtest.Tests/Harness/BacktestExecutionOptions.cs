@@ -14,10 +14,9 @@ public sealed record BacktestExecutionOptions
     public double CommissionPercent { get; init; }
 
     /// <summary>
-    /// Максимальный объём одного трейда в лотах. <c>0</c> — не дробить
-    /// исполнение уровня. Например, <c>1</c> даёт по трейду на каждый лот.
+    /// Максимальный объём одного трейда. <c>0</c> — не дробить исполнение уровня.
     /// </summary>
-    public int MaxTradeLots { get; init; }
+    public int MaxTradeQty { get; init; }
 
     /// <summary>
     /// Доля доступного объёма уровня, которую может забрать заявка, в

@@ -13,7 +13,7 @@ public class BacktestRunTests
         {
             CommissionPercent = 0.0,
             MaxLevelParticipation = 1.0,
-            MaxTradeLots = 10,
+            MaxTradeQty = 0, // do not split
             SlippagePercent = 0.0
         };
 

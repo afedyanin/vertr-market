@@ -12,7 +12,7 @@ public class CollectMarketStatsTest
         var skipSteps = 50;
         var currentStep = 0;
         var midPriceX = 0.0;
-        var priceRatio = 100.0;
+        var priceRatio = 1.0;
         var lastTimeX = DateTime.MinValue;
         var booksSpanTimeout = TimeSpan.FromSeconds(2);
         var steps = new List<KalmanStepResult>();
