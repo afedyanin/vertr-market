@@ -47,10 +47,11 @@ public class BacktestRunTests
                 continue;
             }
 
+            Console.WriteLine(signal);
+
             var found = btr.PostOrderRequests.Where(r => r.SignalSequentialId == signal.SequentialId);
             if (found.Any())
             {
-                Console.WriteLine(signal);
                 foreach (var request in found)
                 {
                     //Console.WriteLine($"\tORD => {request}");
@@ -58,7 +59,7 @@ public class BacktestRunTests
 
                 foreach (var trade in btr.Portfolio.Trades.Where(t => t.SignalSequentialId == signal.SequentialId))
                 {
-                    //Console.WriteLine($"\t\tTR ==> {trade}");
+                    //Console.WriteLine($"\tTR ==> {trade}");
                 }
 
                 var snapshot = btr.PositionsHistory.SingleOrDefault(p => p.TradingSignalId == signal.SequentialId);
@@ -67,7 +68,7 @@ public class BacktestRunTests
                 {
                     foreach (var pos in snapshot.Positions)
                     {
-                        Console.WriteLine($"\t\t\tPOS ===> {pos}");
+                        Console.WriteLine($"\tPOS ===> {pos}");
                     }
                 }
             }

@@ -18,6 +18,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
     private long _signalSequentialId = 0L;
 
     private DateTime _lastProcessedTimestamp = DateTime.MinValue;
+    private PairTradingSignalType _lastSignalType = PairTradingSignalType.Nop;
 
     private int _processedTicks;
 
@@ -26,8 +27,8 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         var delta = metadata.GetDouble(AlgoMetadata.Keys.Delta, 1e-4);
         var obsNoise = metadata.GetDouble(AlgoMetadata.Keys.ObsNoise, 1.0);
         _kalmanFilter = new PairKalmanFilter(delta, obsNoise);
-
         _priceRatio = metadata.GetDouble(AlgoMetadata.Keys.PriceRatio, 1.0);
+        // Пороги задаются в стандартных отклонениях ZScore!
         _entryThreshold = metadata.GetDouble(AlgoMetadata.Keys.EntryThreshold, 2.0);
         _exitThreshold = metadata.GetDouble(AlgoMetadata.Keys.ExitThreshold, 0.5);
         _warmupTicks = metadata.GetInt(AlgoMetadata.Keys.WarmupTicks, 50, min: 0);
@@ -88,6 +89,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 
         if (_processedTicks <= _warmupTicks)
         {
+            // warmup Kalman filter
             return null;
         }
 
@@ -95,8 +97,17 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 
         if (signalType == PairTradingSignalType.Nop)
         {
+            // skip empty signal
             return null;
         }
+
+        if (signalType == _lastSignalType)
+        {
+            // skip same signal
+            return null;
+        }
+
+        _lastSignalType = signalType;
 
         var timestamp = _lastDepthX.Timestamp > _lastDepthY.Timestamp ? _lastDepthX.Timestamp : _lastDepthY.Timestamp;
 
