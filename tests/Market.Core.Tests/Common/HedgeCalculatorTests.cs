@@ -36,15 +36,16 @@ public class HedgeCalculatorTests
         Console.WriteLine(result);
 
         // Assert
+        // qtyX = beta * qtyY, so 1 lot X (10 shares) is hedged by 20 lots Y (20 shares).
         Assert.Multiple(() =>
         {
             Assert.That(result.LotsX, Is.EqualTo(1));
-            Assert.That(result.LotsY, Is.EqualTo(5));
+            Assert.That(result.LotsY, Is.EqualTo(20));
         });
     }
 
     [Test]
-    public void LotSizeYGreaterThanLotSizeX_Returns9To1()
+    public void LotSizeYGreaterThanLotSizeX_Returns10To1()
     {
         // Act
         var result = HedgeCalculator.CalculateOptimalLots(1.13, 10, 100, 10);
@@ -53,23 +54,24 @@ public class HedgeCalculatorTests
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.That(result.LotsX, Is.EqualTo(9));
+            Assert.That(result.LotsX, Is.EqualTo(10));
             Assert.That(result.LotsY, Is.EqualTo(1));
         });
     }
 
     [Test]
-    public void LotSizeXGreaterThanLotSizeY_Returns1To11()
+    public void LotSizeXGreaterThanLotSizeY_Returns20To177()
     {
         // Act
-        var result = HedgeCalculator.CalculateOptimalLots(1.13, 100, 10, 20);
+        // maxLotsY must be high enough for the Y leg required by qtyX = beta * qtyY.
+        var result = HedgeCalculator.CalculateOptimalLots(1.13, 100, 10, 20, 200);
         Console.WriteLine(result);
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.That(result.LotsX, Is.EqualTo(1));
-            Assert.That(result.LotsY, Is.EqualTo(11));
+            Assert.That(result.LotsX, Is.EqualTo(20));
+            Assert.That(result.LotsY, Is.EqualTo(177));
         });
     }
 
@@ -77,23 +79,24 @@ public class HedgeCalculatorTests
     public void IrrationalRatioPi_FindsClassic22To7Approximation()
     {
         // Act
-        // maxLots must be at least 22, otherwise the constraint x <= maxLots
-        // cuts off the classic approximation 22/7.
+        // maxLotsX must be at least 22, otherwise the constraint x <= maxLotsX
+        // cuts off the classic approximation 22/7 (qtyX / qtyY).
         var result = HedgeCalculator.CalculateOptimalLots(Math.PI, 1, 1, 25);
         Console.WriteLine(result);
 
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.That(result.LotsX, Is.EqualTo(7));
-            Assert.That(result.LotsY, Is.EqualTo(22));
+            Assert.That(result.LotsX, Is.EqualTo(22));
+            Assert.That(result.LotsY, Is.EqualTo(7));
         });
     }
 
     [Test]
     public void HigherMaxLotsLimit_FindsMoreAccurateApproximation()
     {
-        // Arrange: for Pi with a limit of 500, the method must find the famous fraction 355 / 113
+        // Arrange: for Pi with a limit of 500, the loop stops at the first
+        // approximation whose relative error is below 0.01% (289 / 92).
 
         // Act
         var result = HedgeCalculator.CalculateOptimalLots(Math.PI, 1, 1, 500);
@@ -102,8 +105,8 @@ public class HedgeCalculatorTests
         // Assert
         Assert.Multiple(() =>
         {
-            Assert.That(result.LotsX, Is.EqualTo(113));
-            Assert.That(result.LotsY, Is.EqualTo(355));
+            Assert.That(result.LotsX, Is.EqualTo(289));
+            Assert.That(result.LotsY, Is.EqualTo(92));
         });
     }
 

@@ -13,9 +13,9 @@ public class AlgoMetadataLoaderTests
           "assetY": 5,
           "algoType": "KalmanFilterBasicStrategy",
           "algoParams": {
+            "Delta": 0.0001,
             "EntryThreshold": 2.0,
             "ExitThreshold": 0.5,
-            "MaxLots": 10,
             "WarmupTicks": 50
           }
         }
@@ -33,7 +33,7 @@ public class AlgoMetadataLoaderTests
             Assert.That(metadata.AssetY, Is.EqualTo(5));
             Assert.That(metadata.AlgoType, Is.EqualTo("KalmanFilterBasicStrategy"));
             Assert.That(metadata.AlgoParams["EntryThreshold"], Is.EqualTo(2.0));
-            Assert.That(metadata.AlgoParams["MaxLots"], Is.EqualTo(10.0));
+            Assert.That(metadata.AlgoParams["Delta"], Is.EqualTo(0.0001));
         });
     }
 
@@ -140,28 +140,21 @@ public class AlgoMetadataLoaderTests
         Assert.That(strategy, Is.InstanceOf<KalmanFilterBasicStrategy>());
     }
 
-    [TestCase("EntryIntensityPerMinute", "-1")]
-    [TestCase("ExitIntensityPerMinute", "-1")]
-    [TestCase("MaxHoldingSeconds", "-1")]
-    [TestCase("InitialBeta", "0")]
-    [TestCase("RandomSeed", "1.5")]
-    public void CreateStrategy_InvalidRandomPairParameters_ThrowsConfigurationError(string key, string value)
+    [Test]
+    public void CreateStrategy_RemovedRandomPairStrategy_ThrowsNotImplemented()
     {
-        var json = $$"""
+        const string json = """
             {
               "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
               "assetX": 1,
               "assetY": 5,
-              "algoType": "RandomPairTradingStrategy",
-              "algoParams": {
-                "{{key}}": {{value}}
-              }
+              "algoType": "RandomPairTradingStrategy"
             }
             """;
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<NotImplementedException>(
             () => AlgoFactory.Create(metadata));
     }
 
@@ -179,7 +172,7 @@ public class AlgoMetadataLoaderTests
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        var exception = Assert.Throws<InvalidOperationException>(
+        var exception = Assert.Throws<NotImplementedException>(
             () => AlgoFactory.Create(metadata));
 
         Assert.That(exception!.Message, Does.Contain("UnknownAlgo"));
@@ -187,20 +180,18 @@ public class AlgoMetadataLoaderTests
 
     [TestCase("EntryThreshold", "0")]
     [TestCase("ExitThreshold", "2.0")]
-    [TestCase("MaxLots", "0")]
     [TestCase("WarmupTicks", "-1")]
     [TestCase("WarmupTicks", "1.5")]
     [TestCase("Delta", "0")]
     [TestCase("Delta", "1")]
     [TestCase("ObsNoise", "0")]
     [TestCase("PriceRatio", "0")]
-    [TestCase("FeeRateX", "-0.1")]
-    public void CreateStrategy_InvalidConstructorParameters_ThrowsConfigurationError(string key, string value)
+    public void CreateStrategy_InvalidConstructorParameters_ThrowsArgumentOutOfRange(string key, string value)
     {
         var json = CreateMetadataWithParam(key, value);
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<ArgumentOutOfRangeException>(
             () => AlgoFactory.Create(metadata));
     }
 

@@ -25,4 +25,8 @@ public sealed record BacktestExecutionOptions
     /// liquidity competition.
     /// </summary>
     public double MaxLevelParticipation { get; init; } = 1.0;
+
+    public DateTime? From { get; init; }
+
+    public DateTime? To { get; init; }
 }

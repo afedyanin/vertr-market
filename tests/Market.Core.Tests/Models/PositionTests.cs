@@ -36,7 +36,7 @@ public class PositionTests
     }
 
     [Test]
-    public void CommissionReducesCashAndAccumulates()
+    public void UpdateCommission_AccumulatesWithoutChangingCash()
     {
         // Arrange
         var pos = new Position();
@@ -44,22 +44,25 @@ public class PositionTests
         // Act
         pos.Update(10, 100);
         pos.Update(-4, 110);
+        pos.UpdateCommission(2m);
+        pos.UpdateCommission(0.5m);
 
         // Assert
+        // Commission is accumulated separately and must not affect cash.
         Assert.Multiple(() =>
         {
-            Assert.That(pos.Commission, Is.EqualTo(2m));
-            Assert.That(pos.Cash, Is.EqualTo(-562m));
+            Assert.That(pos.Commission, Is.EqualTo(2.5m));
+            Assert.That(pos.Cash, Is.EqualTo(-560m));
             Assert.That(pos.Quantity, Is.EqualTo(6m));
         });
     }
 
     [Test]
-    public void NegativeCommission_Throws()
+    public void Update_NonPositivePrice_Throws()
     {
         var pos = new Position();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => pos.Update(1, 100));
+        Assert.Throws<ArgumentException>(() => pos.Update(1, 0));
     }
 
     private static void PrintStatus(Position position, string action)
