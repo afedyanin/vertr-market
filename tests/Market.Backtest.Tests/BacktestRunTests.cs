@@ -9,12 +9,15 @@ public class BacktestRunTests
     [TestCase("Data\\Books\\books_2026-11-27.bin.gz", "Data\\Strategies\\basic_01.json", "Data\\StaticData")]
     public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath, string staticDataPath)
     {
+        var from = new DateTime(2026, 11, 27, 12, 40, 00, DateTimeKind.Utc);
         var backtestOptions = new BacktestExecutionOptions
         {
             CommissionPercent = 0.0,
             MaxLevelParticipation = 1.0,
             MaxTradeQty = 0, // do not split
-            SlippagePercent = 0.0
+            SlippagePercent = 0.0,
+            From = from,
+            To = from.AddHours(2),
         };
 
         var bt = new BacktestRun(backtestOptions);
