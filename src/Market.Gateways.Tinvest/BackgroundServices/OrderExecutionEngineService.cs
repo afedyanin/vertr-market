@@ -257,7 +257,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
 
         while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
         {
-            var dropped = _tradesHandler.PurgeEpiredTrades();
+            var dropped = _tradesHandler.PurgeExpiredTrades();
 
             if (dropped > 0)
             {

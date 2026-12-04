@@ -124,7 +124,7 @@ public class RiskEngine
         var xQtyLots = hedgeResult.LotsX;
         var yQtyLots = hedgeResult.LotsY;
 
-        // Ожидаемая прибыль от возврата спреда должна покрывать комиссии.
+        // Expected profit from the spread convergence must cover the fees.
         var positionFee = (_feeRate * xQtyLots * assetX.LotSize * midPriceX) + (_feeRate * yQtyLots * assetY.LotSize * midPriceY);
         var expectedProfit = Math.Abs(signal.Spread) * yQtyLots * assetY.LotSize;
 

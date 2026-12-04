@@ -56,7 +56,7 @@ public class BacktestOrderExecution
             return result;
         }
 
-        // Положительный объём — покупка (идём по ask), отрицательный — продажа (по bid).
+        // Positive quantity is a buy (walk the asks), negative is a sell (walk the bids).
         var direction = Math.Sign(qtyLots);
         var levels = direction > 0 ? book.Asks : book.Bids;
 
@@ -90,7 +90,7 @@ public class BacktestOrderExecution
             var fillQty = Math.Min(remainingQty, availableQty);
             var price = (decimal)level.Price * (direction > 0 ? _buyPriceFactor : _sellPriceFactor);
 
-            // Дробим исполнение уровня на несколько трейдов, если задан лимит.
+            // Split the level fill into multiple trades when the limit is set.
             while (fillQty > 0)
             {
                 var chunkQty = _executionOptions.MaxTradeQty > 0

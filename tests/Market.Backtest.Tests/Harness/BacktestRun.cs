@@ -95,11 +95,14 @@ public class BacktestRun
             SignalType = PairTradingSignalType.Close
         };
 
-        btResult.Signals.Add(closeSignal);
-
         var closeRequests = riskEngine.HandleTradingSignal(closeSignal);
-        btResult.PostOrderRequests.AddRange(closeRequests);
-        ExecuteRequests(portfolio, closeSignal, closeRequests, provider);
+
+        if (closeRequests.Any())
+        {
+            btResult.Signals.Add(closeSignal);
+            btResult.PostOrderRequests.AddRange(closeRequests);
+            ExecuteRequests(portfolio, closeSignal, closeRequests, provider);
+        }
 
         return btResult;
     }

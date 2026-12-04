@@ -3,25 +3,26 @@
 public sealed record BacktestExecutionOptions
 {
     /// <summary>
-    /// Проскальзывание в процентах (0.1 = 0.1%). Применяется к цене каждого
-    /// уровня: покупка дорожает, продажа дешевеет.
+    /// Slippage in percent (0.1 = 0.1%). Applied to every level price:
+    /// buys become more expensive, sells become cheaper.
     /// </summary>
     public double SlippagePercent { get; init; }
 
     /// <summary>
-    /// Комиссия в процентах от объёма сделки (0.05 = 0.05%). Записывается в
+    /// Commission in percent of the trade volume (0.05 = 0.05%).
+    /// Returned as a separate CommissionEntry.
     /// </summary>
     public double CommissionPercent { get; init; }
 
     /// <summary>
-    /// Максимальный объём одного трейда. <c>0</c> — не дробить исполнение уровня.
+    /// Maximum quantity of a single trade. <c>0</c> means the level fill is not split.
     /// </summary>
     public int MaxTradeQty { get; init; }
 
     /// <summary>
-    /// Доля доступного объёма уровня, которую может забрать заявка, в
-    /// интервале <c>(0, 1]</c>. Значение меньше единицы эмулирует частичное
-    /// исполнение из-за конкуренции за ликвидность.
+    /// Share of the available level volume that an order may take, within the
+    /// <c>(0, 1]</c> range. A value below one emulates partial fills caused by
+    /// liquidity competition.
     /// </summary>
     public double MaxLevelParticipation { get; init; } = 1.0;
 }

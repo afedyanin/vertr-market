@@ -37,5 +37,5 @@ public class TradesHandler
         }
     }
 
-    public int PurgeEpiredTrades() => _pendingTrades.PurgeExpired();
+    public int PurgeExpiredTrades() => _pendingTrades.PurgeExpired();
 }

@@ -28,7 +28,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
         var obsNoise = metadata.GetDouble(AlgoMetadata.Keys.ObsNoise, 1.0);
         _kalmanFilter = new PairKalmanFilter(delta, obsNoise);
         _priceRatio = metadata.GetDouble(AlgoMetadata.Keys.PriceRatio, 1.0);
-        // Пороги задаются в стандартных отклонениях ZScore!
+        // Thresholds are expressed in ZScore standard deviations.
         _entryThreshold = metadata.GetDouble(AlgoMetadata.Keys.EntryThreshold, 2.0);
         _exitThreshold = metadata.GetDouble(AlgoMetadata.Keys.ExitThreshold, 0.5);
         _warmupTicks = metadata.GetInt(AlgoMetadata.Keys.WarmupTicks, 50, min: 0);
@@ -133,7 +133,7 @@ public class KalmanFilterBasicStrategy : PairTradingAlgoBase
 
         if (Math.Abs(zScore) < _exitThreshold)
         {
-            // Спред вернулся в норму, фиксируем прибыль
+            // The spread is back to normal: take profit
             return PairTradingSignalType.Close;
         }
 

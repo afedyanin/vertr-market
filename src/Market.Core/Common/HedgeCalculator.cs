@@ -27,13 +27,13 @@ public static class HedgeCalculator
             double exactLotsY = (totalQtyX / absBeta) / lotSizeY;
             int lotsY = (int)Math.Round(exactLotsY);
 
-            // Пока не накопился хотя бы 1 целый лот Y — идем дальше
+            // Not even one whole lot of Y accumulated yet - keep searching
             if (lotsY == 0)
             {
                 continue;
             }
 
-            // Если превысили лимит по Y — останавливаем цикл, дальше ошибка будет только расти
+            // Y limit exceeded - stop the loop, the error will only grow further
             if (lotsY > maxLotsY)
             {
                 break;
@@ -62,7 +62,7 @@ public static class HedgeCalculator
             }
         }
 
-        // Fallback: если в рамках maxLotsX и maxLotsY не удалось собрать ни одной пары
+        // Fallback: no valid lot pair fits within maxLotsX and maxLotsY
         if (!foundValidPair)
         {
             int minLotsY = 1;
@@ -78,7 +78,7 @@ public static class HedgeCalculator
                 LotsY = minLotsY,
                 ActualBeta = beta < 0 ? -actualBeta : actualBeta,
                 ErrorPercent = error * 100.0,
-                IsLimitExceeded = true // Превышен maxLotsX (или maxLotsY был задан < 1)
+                IsLimitExceeded = true // maxLotsX is exceeded (or maxLotsY was set below 1)
             };
         }
 

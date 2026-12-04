@@ -28,17 +28,7 @@ public class BacktestRunTests
         Assert.Pass();
     }
 
-    private static void DumpSelectedSignals(long[] signalIds, IEnumerable<PairTradingSignal> signals)
-    {
-        var selected = signals.Where(t => signalIds.Contains(t.SequentialId));
-
-        foreach (var signal in selected.OrderBy(s => s.SequentialId))
-        {
-            Console.WriteLine(signal);
-        }
-    }
-
-    private static void DumpSignals(BacktestResult btr)
+    private static void DumpSignals(BacktestResult btr, bool detailed = false)
     {
         foreach (var signal in btr.Signals)
         {
@@ -52,14 +42,17 @@ public class BacktestRunTests
             var found = btr.PostOrderRequests.Where(r => r.SignalSequentialId == signal.SequentialId);
             if (found.Any())
             {
-                foreach (var request in found)
+                if (detailed)
                 {
-                    //Console.WriteLine($"\tORD => {request}");
-                }
+                    foreach (var request in found)
+                    {
+                        Console.WriteLine($"\tORD => {request}");
+                    }
 
-                foreach (var trade in btr.Portfolio.Trades.Where(t => t.SignalSequentialId == signal.SequentialId))
-                {
-                    //Console.WriteLine($"\tTR ==> {trade}");
+                    foreach (var trade in btr.Portfolio.Trades.Where(t => t.SignalSequentialId == signal.SequentialId))
+                    {
+                        Console.WriteLine($"\tTR ==> {trade}");
+                    }
                 }
 
                 var snapshot = btr.PositionsHistory.SingleOrDefault(p => p.TradingSignalId == signal.SequentialId);
