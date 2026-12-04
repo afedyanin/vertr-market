@@ -5,11 +5,13 @@ namespace Market.Core.Algos.PairTrading;
 public abstract class PairTradingAlgoBase : IPairTradingAlgo
 {
     private readonly object _sync = new();
+    private readonly TimeOnly? _from;
+    private readonly TimeOnly? _to;
 
     protected OrderBookDepth? _lastDepthX;
     protected OrderBookDepth? _lastDepthY;
 
-    protected Dictionary<string, double> AlgoParams { get; }
+    protected Dictionary<string, string> AlgoParams { get; }
 
     public ushort AssetX { get; }
     public ushort AssetY { get; }
@@ -22,13 +24,33 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
         AssetY = metadata.AssetY;
         StrategyId = metadata.StrategyId;
         AlgoParams = metadata.AlgoParams;
+
+        _from = metadata.GetOptionalTime(AlgoMetadata.Keys.From);
+        _to = metadata.GetOptionalTime(AlgoMetadata.Keys.To);
+
+        if (_from.HasValue && _to.HasValue && _from.Value > _to.Value)
+        {
+            throw new ArgumentException(
+                $"'{AlgoMetadata.Keys.From}' must not be later than '{AlgoMetadata.Keys.To}'.",
+                nameof(metadata));
+        }
     }
 
     public virtual PairTradingSignal? ProcessBook(OrderBookDepth book)
     {
         lock (_sync)
         {
-            if (book is null || !book.IsValid)
+            if (book is null)
+            {
+                return null;
+            }
+
+            if (IsOutsideTimeRange(book.Timestamp))
+            {
+                return null;
+            }
+
+            if (!book.IsValid)
             {
                 return null;
             }
@@ -52,4 +74,11 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
 
     protected abstract PairTradingSignal? ProcessTickX();
     protected abstract PairTradingSignal? ProcessTickY();
+
+    private bool IsOutsideTimeRange(DateTime timestamp)
+    {
+        var time = TimeOnly.FromDateTime(timestamp);
+        return (_from.HasValue && time < _from.Value)
+            || (_to.HasValue && time > _to.Value);
+    }
 }

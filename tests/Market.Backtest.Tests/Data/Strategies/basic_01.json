@@ -9,6 +9,8 @@
     "WarmupTicks": 50,
     "PriceRatio": 1.0,
     "Delta": 1e-6,
-    "ObsNoise":  1.5
+    "ObsNoise":  1.5,
+    "From": "06:00:00",
+    "To": "20:00:00"
   }
 }

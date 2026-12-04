@@ -14,16 +14,12 @@ public class BacktestRun
     private readonly BacktestExecutionOptions _executionOptions;
     private readonly BacktestOrderExecution _orderExecution;
     private readonly double _feeRate;
-    private readonly DateTime? _from;
-    private readonly DateTime? _to;
 
     public BacktestRun(BacktestExecutionOptions executionOptions)
     {
         _executionOptions = executionOptions;
         _orderExecution = new BacktestOrderExecution(executionOptions);
         _feeRate = _executionOptions.CommissionPercent / 100.0;
-        _from = _executionOptions.From;
-        _to = _executionOptions.To;
     }
 
     public async Task<BacktestResult> RunBacktest(
@@ -53,18 +49,6 @@ public class BacktestRun
 
         await foreach (var book in books)
         {
-            var timeStamp = book.Timestamp;
-
-            if (_from.HasValue && timeStamp < _from.Value)
-            {
-                continue;
-            }
-
-            if (_to.HasValue && timeStamp > _to.Value)
-            {
-                continue;
-            }
-
             if (!book.IsValid)
             {
                 continue;

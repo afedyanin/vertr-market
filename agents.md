@@ -179,8 +179,10 @@ Market.Core  ←  Market.Infrastructure  ←  Market.Host / TInvest / FileWriter
 Текущие стратегии: `KalmanFilterBasicStrategy` (на базе `PairTradingAlgoBase`
 и `PairKalmanFilter`) — единственная регистрация в `AlgoFactory`. Ключи
 параметров в `AlgoMetadata.Keys`: `Delta`, `ObsNoise`, `EntryThreshold`,
-`ExitThreshold`, `WarmupTicks`, `PriceRatio`, `MaxHoldingSeconds`
-(объявлен, но стратегиями пока не используется).
+`ExitThreshold`, `WarmupTicks`, `PriceRatio`, `From`, `To`,
+`MaxHoldingSeconds` (объявлен, но стратегиями пока не используется).
+`From`/`To` — опциональные границы времени суток (например, `09:30`);
+их применяет `PairTradingAlgoBase.ProcessBook`, игнорируя дату стакана.
 
 ### 3.3. Redis и сериализация
 

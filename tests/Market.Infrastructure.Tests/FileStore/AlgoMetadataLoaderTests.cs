@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Market.Core.Algos;
 using Market.Core.Algos.PairTrading;
 using Market.Infrastructure.FileStore;
@@ -32,8 +33,8 @@ public class AlgoMetadataLoaderTests
             Assert.That(metadata.AssetX, Is.EqualTo(1));
             Assert.That(metadata.AssetY, Is.EqualTo(5));
             Assert.That(metadata.AlgoType, Is.EqualTo("KalmanFilterBasicStrategy"));
-            Assert.That(metadata.AlgoParams["EntryThreshold"], Is.EqualTo(2.0));
-            Assert.That(metadata.AlgoParams["Delta"], Is.EqualTo(0.0001));
+            Assert.That(metadata.GetDouble("EntryThreshold", 0.0), Is.EqualTo(2.0));
+            Assert.That(metadata.GetDouble("Delta", 0.0), Is.EqualTo(0.0001));
         });
     }
 
@@ -52,6 +53,61 @@ public class AlgoMetadataLoaderTests
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
         Assert.That(metadata.AlgoParams, Is.Empty);
+    }
+
+    [Test]
+    public void ParseJson_TimeParams_Parsed()
+    {
+        const string json = """
+            {
+              "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
+              "assetX": 1,
+              "assetY": 5,
+              "algoType": "KalmanFilterBasicStrategy",
+              "algoParams": {
+                "From": "09:00",
+                "To": "18:30:15"
+              }
+            }
+            """;
+
+        var metadata = AlgoMetadataLoader.ParseJson(json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(metadata.GetOptionalTime("From"), Is.EqualTo(new TimeOnly(9, 0)));
+            Assert.That(metadata.GetOptionalTime("To"), Is.EqualTo(new TimeOnly(18, 30, 15)));
+        });
+    }
+
+    [Test]
+    public void Serialize_AlgoParams_RoundTripsNumbersAndTimes()
+    {
+        const string json = """
+            {
+              "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
+              "assetX": 1,
+              "assetY": 5,
+              "algoType": "KalmanFilterBasicStrategy",
+              "algoParams": {
+                "EntryThreshold": 2.0,
+                "WarmupTicks": 50,
+                "From": "09:00"
+              }
+            }
+            """;
+
+        var metadata = AlgoMetadataLoader.ParseJson(json);
+        var serialized = JsonSerializer.Serialize(metadata);
+
+        var roundTripped = AlgoMetadataLoader.ParseJson(serialized);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(roundTripped.GetDouble("EntryThreshold", 0.0), Is.EqualTo(2.0));
+            Assert.That(roundTripped.GetInt("WarmupTicks", 0, 0), Is.EqualTo(50));
+            Assert.That(roundTripped.GetOptionalTime("From"), Is.EqualTo(new TimeOnly(9, 0)));
+        });
     }
 
     [Test]
