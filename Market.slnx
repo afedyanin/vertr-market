@@ -12,7 +12,7 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/docs/">
-    <File Path="docs/qty2lots.md" />
+    <File Path="docs/kalman_filter_params.md" />
   </Folder>
   <Folder Name="/infra/">
     <File Path="infra/compose.yaml" />

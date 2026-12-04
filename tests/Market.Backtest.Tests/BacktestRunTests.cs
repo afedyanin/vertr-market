@@ -53,12 +53,12 @@ public class BacktestRunTests
                 Console.WriteLine(signal);
                 foreach (var request in found)
                 {
-                    Console.WriteLine($"\tORD => {request}");
+                    //Console.WriteLine($"\tORD => {request}");
                 }
 
                 foreach (var trade in btr.Portfolio.Trades.Where(t => t.SignalSequentialId == signal.SequentialId))
                 {
-                    Console.WriteLine($"\t\tTR ==> {trade}");
+                    //Console.WriteLine($"\t\tTR ==> {trade}");
                 }
 
                 var snapshot = btr.PositionsHistory.SingleOrDefault(p => p.TradingSignalId == signal.SequentialId);
