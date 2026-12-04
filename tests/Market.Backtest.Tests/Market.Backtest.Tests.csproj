@@ -33,6 +33,9 @@
     <None Update="Data\Books\books_2026-11-27.bin.gz">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="Data\Books\books_2026-12-02.bin.gz">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="Data\StaticData\sber.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

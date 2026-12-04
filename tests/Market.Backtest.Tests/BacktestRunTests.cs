@@ -7,10 +7,11 @@ namespace Market.Backtest.Tests;
 public class BacktestRunTests
 {
     [TestCase("Data\\Books\\books_2026-11-27.bin.gz", "Data\\Strategies\\basic_01.json", "Data\\StaticData")]
-    [Ignore("LongRunning")]
+    [TestCase("Data\\Books\\books_2026-12-02.bin.gz", "Data\\Strategies\\basic_01.json", "Data\\StaticData")]
     public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath, string staticDataPath)
     {
-        var from = new DateTime(2026, 11, 27, 12, 40, 00, DateTimeKind.Utc);
+        var from = new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc); // 9:00 MSK
+        var to = from.AddHours(110); // 20:00 MSK
         var backtestOptions = new BacktestExecutionOptions
         {
             CommissionPercent = 0.0,
@@ -18,7 +19,7 @@ public class BacktestRunTests
             MaxTradeQty = 0, // do not split
             SlippagePercent = 0.0,
             From = from,
-            To = from.AddHours(2),
+            To = to,
         };
 
         var bt = new BacktestRun(backtestOptions);

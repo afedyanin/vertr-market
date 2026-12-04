@@ -444,3 +444,4 @@ src/Market.Gateways.Tinvest/tinvest/
 # Recorded order books (Market.FileWriter)
 /books/
 /src/Market.FileWriter/books/
+tests/Market.Backtest.Tests/Data/Books/books_2026-12-02.bin.gz
