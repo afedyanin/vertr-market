@@ -67,7 +67,7 @@ public class OrderEventsPublisher
             await _redisDb.PublishAsync(
                 channel,
                 payload,
-                CommandFlags.FireAndForget).ConfigureAwait(false);
+                CommandFlags.FireAndForget);
         }
         catch (Exception ex)
         {

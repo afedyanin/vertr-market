@@ -1,4 +1,5 @@
-﻿using System.Threading.Channels;
+﻿using System.Collections.Concurrent;
+using System.Threading.Channels;
 using Grpc.Core;
 using Market.Core.Models;
 using Market.Core.OrderProcessing;
@@ -28,6 +29,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
     private readonly OrderRequestHandler _orderRequestHandler;
     private readonly TradesHandler _tradesHandler;
     private readonly OrderEventsPublisher _orderEventsPublisher;
+    private readonly ConcurrentDictionary<Guid, StrategyRequestQueue> _strategyQueues = new();
 
     public OrderExecutionEngineService(
         IConnectionMultiplexer redis,
@@ -210,11 +212,49 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
 
     private async Task HandleOrderRequests(CancellationToken cancellationToken)
     {
-        await foreach (var request in _requestsReader.ReadAllAsync(cancellationToken))
+        try
         {
-            _logger.LogDebug("Order request received: {Request}", request);
-            await _orderRequestHandler.HandleOrderRequest(request, cancellationToken);
+            await foreach (var request in _requestsReader.ReadAllAsync(cancellationToken))
+            {
+                _logger.LogDebug("Order request received: {Request}", request);
+                Enqueue(request, cancellationToken);
+            }
         }
+        finally
+        {
+            // Wait for every strategy queue to finish its remaining requests.
+            await Task.WhenAll(_strategyQueues.Values.Select(queue => queue.CompleteAsync()));
+        }
+    }
+
+    private void Enqueue(Core.OrderProcessing.PostOrderRequest request, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var queue = _strategyQueues.GetOrAdd(
+                request.StrategyId,
+                _ => new StrategyRequestQueue(
+                    request.StrategyId,
+                    _orderRequestHandler.HandleOrderRequest,
+                    _logger,
+                    RemoveQueue,
+                    cancellationToken));
+
+            if (queue.TryEnqueue(request))
+            {
+                return;
+            }
+
+            // The queue has drained between GetOrAdd and TryEnqueue; remove it and retry
+            // with a new queue so that the request is not lost.
+            RemoveQueue(queue);
+        }
+    }
+
+    private void RemoveQueue(StrategyRequestQueue queue)
+    {
+        ((ICollection<KeyValuePair<Guid, StrategyRequestQueue>>)_strategyQueues)
+            .Remove(new KeyValuePair<Guid, StrategyRequestQueue>(queue.StrategyId, queue));
     }
 
     private async Task HandleOrderTrades(CancellationToken cancellationToken)
@@ -255,7 +295,7 @@ public sealed class OrderExecutionEngineService : BackgroundService, IOrderExecu
     {
         using var timer = new PeriodicTimer(SweepInterval);
 
-        while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+        while (await timer.WaitForNextTickAsync(cancellationToken))
         {
             var dropped = _tradesHandler.PurgeExpiredTrades();
 

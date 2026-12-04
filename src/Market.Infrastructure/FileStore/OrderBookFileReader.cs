@@ -16,7 +16,7 @@ public static class OrderBookFileReader
         await using var gzipStream = new GZipStream(fileStream, CompressionMode.Decompress);
         using var reader = new MessagePackStreamReader(gzipStream);
 
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false) is ReadOnlySequence<byte> sequence)
+        while (await reader.ReadAsync(cancellationToken) is ReadOnlySequence<byte> sequence)
         {
             var batch = MessagePackSerializer.Deserialize<List<OrderBookDepth>>(sequence, cancellationToken: cancellationToken);
 

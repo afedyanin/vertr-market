@@ -51,6 +51,7 @@ T-Invest API
 | `tests/Market.Infrastructure.Tests` | Тесты инфраструктуры; справочники — в `JsonStaticData/` |
 | `tests/Market.Backtest.Tests` | Бэктест-harness (`Harness/`) и тесты; данные — в `Data/Books`, `Data/Strategies`, `Data/StaticData` |
 | `tests/Market.FileWriter.Tests` | Тесты записи стаканов |
+| `tests/Market.Gateways.Tinvest.Tests` | Тесты очереди исполнения ордеров (`StrategyRequestQueue`) |
 | `docs/` | Исследовательские материалы (на русском): `kalman_filter_params.md` |
 | `infra/compose.yaml` | Redis, RedisInsight, Grafana, Prometheus |
 | `compose.yaml` | `host`, `tinvest`, `filewriter` |
@@ -210,9 +211,11 @@ Market.Core  ←  Market.Infrastructure  ←  Market.Host / TInvest / FileWriter
 
 ### 3.5. Исполнение ордеров
 
-- Сигналы и ордера обрабатываются последовательно через `Channel<T>` с одним
-  читателем (`RiskEngineService` → `OrderExecutionEngineService`); не
-  добавляйте параллельную обработку сигналов одной стратегии.
+- Заявки читаются из `Channel<PostOrderRequest>` одним читателем
+  (`OrderExecutionEngineService.HandleOrderRequests`) и раскладываются по
+  очередям стратегий: внутри одной стратегии — строго последовательно, между
+  разными стратегиями — параллельно. Не добавляйте параллельную обработку
+  заявок одной стратегии.
 - `RiskEngineService` отбрасывает устаревшие сигналы (`SignalMaxAge`).
   `RiskEngine` пропускает сигналы того же направления, что и открытые
   позиции, требует покрытия ожидаемой прибыли комиссиями (`FeeRate`) и

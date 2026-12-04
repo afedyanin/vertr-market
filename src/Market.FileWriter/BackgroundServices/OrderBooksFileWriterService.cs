@@ -70,13 +70,13 @@ public class OrderBooksFileWriterService : BackgroundService
                     hasData = true;
 
                     // Check whether a new day has started before adding to the batch
-                    await EnsureCorrectFileAsync(DateTime.UtcNow).ConfigureAwait(false);
+                    await EnsureCorrectFileAsync(DateTime.UtcNow);
 
                     batch.Add(book);
 
                     if (batch.Count >= BatchSize)
                     {
-                        await FlushBatchAsync(batch, stoppingToken).ConfigureAwait(false);
+                        await FlushBatchAsync(batch, stoppingToken);
                         lastFlush = DateTime.UtcNow;
                     }
                 }
@@ -84,12 +84,12 @@ public class OrderBooksFileWriterService : BackgroundService
                 // If data was written or the time-based timeout has elapsed
                 if (batch.Count > 0 && (DateTime.UtcNow - lastFlush) >= BatchTimeout)
                 {
-                    await FlushBatchAsync(batch, stoppingToken).ConfigureAwait(false);
+                    await FlushBatchAsync(batch, stoppingToken);
                     lastFlush = DateTime.UtcNow;
                 }
 
                 // Check for a date change on the timer even if the channel is empty (to close the old file)
-                await EnsureCorrectFileAsync(DateTime.UtcNow).ConfigureAwait(false);
+                await EnsureCorrectFileAsync(DateTime.UtcNow);
 
                 // Asynchronously wait for either new data or the next timer tick
                 if (!hasData)
@@ -99,15 +99,15 @@ public class OrderBooksFileWriterService : BackgroundService
                     var dataTask = _reader.WaitToReadAsync(waitCts.Token).AsTask();
                     var tickTask = timer.WaitForNextTickAsync(waitCts.Token).AsTask();
 
-                    var completed = await Task.WhenAny(dataTask, tickTask).ConfigureAwait(false);
+                    var completed = await Task.WhenAny(dataTask, tickTask);
 
                     // Cancel the losing wait so no dangling tasks are left behind
-                    await waitCts.CancelAsync().ConfigureAwait(false);
+                    await waitCts.CancelAsync();
 
                     if (completed == dataTask)
                     {
                         // If the channel is empty and closed (Writer.Complete()), WaitToReadAsync returns false
-                        if (!await dataTask.ConfigureAwait(false))
+                        if (!await dataTask)
                         {
                             // The channel is closed, exit the loop for the final flush
                             break;
@@ -116,7 +116,7 @@ public class OrderBooksFileWriterService : BackgroundService
                     else
                     {
                         // Timer tick: the loop will perform the timeout flush and file rollover
-                        await tickTask.ConfigureAwait(false);
+                        await tickTask;
                     }
                 }
             }
@@ -136,7 +136,7 @@ public class OrderBooksFileWriterService : BackgroundService
             {
                 try
                 {
-                    await FlushBatchAsync(batch, CancellationToken.None).ConfigureAwait(false);
+                    await FlushBatchAsync(batch, CancellationToken.None);
                 }
                 catch (Exception ex)
                 {
@@ -144,7 +144,7 @@ public class OrderBooksFileWriterService : BackgroundService
                 }
             }
 
-            await CloseCurrentFileAsync().ConfigureAwait(false);
+            await CloseCurrentFileAsync();
         }
 
         _logger.LogInformation("Order book file writer service stopped.");
@@ -158,7 +158,7 @@ public class OrderBooksFileWriterService : BackgroundService
         if (_fileStream == null || today != _currentFileDate)
         {
             // Close the previous day's file if it was open
-            await CloseCurrentFileAsync().ConfigureAwait(false);
+            await CloseCurrentFileAsync();
 
             _currentFileDate = today;
             // Build the file name in the form: books/books_2026-10-05.bin.gz
@@ -189,7 +189,7 @@ public class OrderBooksFileWriterService : BackgroundService
         {
             try
             {
-                await _gzipStream.DisposeAsync().ConfigureAwait(false);
+                await _gzipStream.DisposeAsync();
             }
             catch (Exception ex)
             {
@@ -206,7 +206,7 @@ public class OrderBooksFileWriterService : BackgroundService
         {
             try
             {
-                await _fileStream.DisposeAsync().ConfigureAwait(false);
+                await _fileStream.DisposeAsync();
             }
             catch (Exception ex)
             {
@@ -226,8 +226,8 @@ public class OrderBooksFileWriterService : BackgroundService
             return;
         }
 
-        await MessagePackSerializer.SerializeAsync(_gzipStream, batch, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _gzipStream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        await MessagePackSerializer.SerializeAsync(_gzipStream, batch, cancellationToken: cancellationToken);
+        await _gzipStream.FlushAsync(cancellationToken);
 
         batch.Clear();
     }

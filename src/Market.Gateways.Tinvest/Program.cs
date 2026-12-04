@@ -46,8 +46,7 @@ public static class Program
         builder.Services.AddSingleton(sp => Channel.CreateUnbounded<MyTrade>(
             new UnboundedChannelOptions()
             {
-                // Written by two OrderExecutionEngineService tasks: trade processing
-                // and order submission result processing.
+                // Written by both trade processing and concurrent per-strategy order workers.
                 SingleWriter = false,
                 SingleReader = true, // RedisMyTradesPublisherService
             }));
@@ -55,7 +54,8 @@ public static class Program
         builder.Services.AddSingleton(sp => Channel.CreateUnbounded<CommissionEntry>(
             new UnboundedChannelOptions()
             {
-                SingleWriter = true, // OrderExecution
+                // Written by concurrent per-strategy order workers.
+                SingleWriter = false,
                 SingleReader = true, // RedisMyTradesPublisherService
             }));
 

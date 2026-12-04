@@ -168,6 +168,7 @@ dotnet run --project src/Market.FileWriter
 | `tests/Market.Infrastructure.Tests` | NUnit-тесты инфраструктуры (статические данные, загрузчик метаданных) |
 | `tests/Market.Backtest.Tests` | Бэктесты: harness (`BacktestRun`, `BacktestOrderExecution`) и NUnit-тесты по записанным стаканам |
 | `tests/Market.FileWriter.Tests` | NUnit-тесты записи стаканов в файлы |
+| `tests/Market.Gateways.Tinvest.Tests` | NUnit-тесты диспетчеризации ордеров: `StrategyRequestQueue` (порядок внутри стратегии, параллелизм между стратегиями) |
 
 ## HTTP API
 
@@ -296,6 +297,10 @@ JSON-массивы `Asset`: акции (SBER, GAZP, LKOH, OZON, YNDX и др.) 
 оператора. При фатальных сбоях `RiskEngineService` и движка исполнения
 сервис пишет `Critical` и останавливает процесс, чтобы ордера не остались
 без контроля.
+
+Заявки одной стратегии исполняются строго последовательно (в порядке
+поступления), заявки разных стратегий — параллельно. Это сохраняет корреляцию
+ног пары и не блокирует независимые стратегии.
 
 ## Формат файлов order books
 
