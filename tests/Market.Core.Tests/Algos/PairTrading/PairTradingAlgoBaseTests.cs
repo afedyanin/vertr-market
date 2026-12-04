@@ -86,13 +86,13 @@ public class PairTradingAlgoBaseTests
     [Test]
     public void Constructor_InvalidCron_Throws()
     {
-        var metadata = CreateMetadata(AlgoMetadata.Keys.Cron, "not a cron expression");
+        var metadata = CreateMetadata(AlgoMetadata.Keys.WorkingTimeCron, "not a cron expression");
 
         Assert.Throws<ArgumentException>(() => _ = new StubPairTradingAlgo(metadata));
     }
 
     private static StubPairTradingAlgo CreateAlgo()
-        => new(CreateMetadata(AlgoMetadata.Keys.Cron, TradingCron));
+        => new(CreateMetadata(AlgoMetadata.Keys.WorkingTimeCron, TradingCron));
 
     private static AlgoMetadata CreateMetadata(params string[] keyValuePairs)
     {

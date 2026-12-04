@@ -10,6 +10,6 @@
     "PriceRatio": 1.0,
     "Delta": 1e-6,
     "ObsNoise":  1.5,
-    "Cron": "* 6-19 * * *"
+    "WorkingTimeCron": "* 6-19 * * *"
   }
 }

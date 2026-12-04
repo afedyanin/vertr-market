@@ -25,11 +25,11 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
         StrategyId = metadata.StrategyId;
         AlgoParams = metadata.AlgoParams;
 
-        var cron = metadata.GetOptionalString(AlgoMetadata.Keys.Cron);
+        var workingTimeCron = metadata.GetOptionalString(AlgoMetadata.Keys.WorkingTimeCron);
 
-        if (cron is not null)
+        if (workingTimeCron is not null)
         {
-            _schedule = CronSchedule.Parse(cron);
+            _schedule = CronSchedule.Parse(workingTimeCron);
         }
     }
 

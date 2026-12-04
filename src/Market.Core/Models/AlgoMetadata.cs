@@ -14,7 +14,7 @@ public record class AlgoMetadata
         public const string WarmupTicks = nameof(WarmupTicks);
         public const string MaxHoldingSeconds = nameof(MaxHoldingSeconds);
         public const string PriceRatio = nameof(PriceRatio); // PriceX = PriceRatio * PriceX (normalizes X before the filter)
-        public const string Cron = nameof(Cron); // Cron expression in UTC that selects the minutes to process
+        public const string WorkingTimeCron = nameof(WorkingTimeCron); // Cron expression in UTC that selects the minutes to process
     }
 
     public Guid StrategyId { get; init; }

@@ -66,14 +66,14 @@ public class AlgoMetadataLoaderTests
               "assetY": 5,
               "algoType": "KalmanFilterBasicStrategy",
               "algoParams": {
-                "Cron": "* 9-17 * * 1-5"
+                "WorkingTimeCron": "* 9-17 * * 1-5"
               }
             }
             """;
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        Assert.That(metadata.GetOptionalString(AlgoMetadata.Keys.Cron),
+        Assert.That(metadata.GetOptionalString(AlgoMetadata.Keys.WorkingTimeCron),
             Is.EqualTo("* 9-17 * * 1-5"));
     }
 
@@ -89,7 +89,7 @@ public class AlgoMetadataLoaderTests
               "algoParams": {
                 "EntryThreshold": 2.0,
                 "WarmupTicks": 50,
-                "Cron": "* 9-17 * * 1-5"
+                "WorkingTimeCron": "* 9-17 * * 1-5"
               }
             }
             """;
@@ -103,7 +103,7 @@ public class AlgoMetadataLoaderTests
         {
             Assert.That(roundTripped.GetDouble("EntryThreshold", 0.0), Is.EqualTo(2.0));
             Assert.That(roundTripped.GetInt("WarmupTicks", 0, 0), Is.EqualTo(50));
-            Assert.That(roundTripped.GetOptionalString(AlgoMetadata.Keys.Cron),
+            Assert.That(roundTripped.GetOptionalString(AlgoMetadata.Keys.WorkingTimeCron),
                 Is.EqualTo("* 9-17 * * 1-5"));
         });
     }
