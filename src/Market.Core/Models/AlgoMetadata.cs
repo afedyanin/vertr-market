@@ -14,8 +14,7 @@ public record class AlgoMetadata
         public const string WarmupTicks = nameof(WarmupTicks);
         public const string MaxHoldingSeconds = nameof(MaxHoldingSeconds);
         public const string PriceRatio = nameof(PriceRatio); // PriceX = PriceRatio * PriceX (normalizes X before the filter)
-        public const string From = nameof(From); // Inclusive lower bound of the processed time of day (date part is ignored)
-        public const string To = nameof(To); // Inclusive upper bound of the processed time of day (date part is ignored)
+        public const string Cron = nameof(Cron); // Cron expression in UTC that selects the minutes to process
     }
 
     public Guid StrategyId { get; init; }
@@ -80,24 +79,9 @@ public record class AlgoMetadata
         return (int)rawValue;
     }
 
-    public TimeOnly? GetOptionalTime(string key)
+    public string? GetOptionalString(string key)
     {
-        if (!TryGetRawValue(key, out var raw))
-        {
-            return null;
-        }
-
-        if (!TimeOnly.TryParse(
-                raw,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out var value))
-        {
-            throw new ArgumentOutOfRangeException(nameof(key), raw,
-                $"Parameter '{key}' must be a time of day, for example '09:30'.");
-        }
-
-        return value;
+        return TryGetRawValue(key, out var raw) ? raw : null;
     }
 
     private bool TryGetRawValue(string key, out string raw)

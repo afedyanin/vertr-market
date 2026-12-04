@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Market.Core.Algos;
 using Market.Core.Algos.PairTrading;
+using Market.Core.Models;
 using Market.Infrastructure.FileStore;
 
 namespace Market.Infrastructure.Tests.FileStore;
@@ -56,7 +57,7 @@ public class AlgoMetadataLoaderTests
     }
 
     [Test]
-    public void ParseJson_TimeParams_Parsed()
+    public void ParseJson_CronParam_Parsed()
     {
         const string json = """
             {
@@ -65,23 +66,19 @@ public class AlgoMetadataLoaderTests
               "assetY": 5,
               "algoType": "KalmanFilterBasicStrategy",
               "algoParams": {
-                "From": "09:00",
-                "To": "18:30:15"
+                "Cron": "* 9-17 * * 1-5"
               }
             }
             """;
 
         var metadata = AlgoMetadataLoader.ParseJson(json);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(metadata.GetOptionalTime("From"), Is.EqualTo(new TimeOnly(9, 0)));
-            Assert.That(metadata.GetOptionalTime("To"), Is.EqualTo(new TimeOnly(18, 30, 15)));
-        });
+        Assert.That(metadata.GetOptionalString(AlgoMetadata.Keys.Cron),
+            Is.EqualTo("* 9-17 * * 1-5"));
     }
 
     [Test]
-    public void Serialize_AlgoParams_RoundTripsNumbersAndTimes()
+    public void Serialize_AlgoParams_RoundTripsNumbersAndCron()
     {
         const string json = """
             {
@@ -92,7 +89,7 @@ public class AlgoMetadataLoaderTests
               "algoParams": {
                 "EntryThreshold": 2.0,
                 "WarmupTicks": 50,
-                "From": "09:00"
+                "Cron": "* 9-17 * * 1-5"
               }
             }
             """;
@@ -106,7 +103,8 @@ public class AlgoMetadataLoaderTests
         {
             Assert.That(roundTripped.GetDouble("EntryThreshold", 0.0), Is.EqualTo(2.0));
             Assert.That(roundTripped.GetInt("WarmupTicks", 0, 0), Is.EqualTo(50));
-            Assert.That(roundTripped.GetOptionalTime("From"), Is.EqualTo(new TimeOnly(9, 0)));
+            Assert.That(roundTripped.GetOptionalString(AlgoMetadata.Keys.Cron),
+                Is.EqualTo("* 9-17 * * 1-5"));
         });
     }
 

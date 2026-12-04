@@ -204,7 +204,8 @@ curl -X POST http://localhost:7001/algos \
       "EntryThreshold": 5.0,
       "ExitThreshold": 0.001,
       "WarmupTicks": 50,
-      "PriceRatio": 1.0
+      "PriceRatio": 1.0,
+      "Cron": "* 9-17 * * 1-5"
     }
   }'
 ```
@@ -212,9 +213,10 @@ curl -X POST http://localhost:7001/algos \
 `assetX`/`assetY` — числовые идентификаторы инструментов (`ushort id` из
 справочников `JsonStaticData`). Ключи `algoParams` определены в
 `AlgoMetadata.Keys`; единственный зарегистрированный в `AlgoFactory` тип
-стратегии — `KalmanFilterBasicStrategy`. Опциональные ключи `From`/`To`
-задают границы времени суток (`09:30`); дата стакана игнорируется, книги вне
-этого интервала `PairTradingAlgoBase.ProcessBook` игнорирует.
+стратегии — `KalmanFilterBasicStrategy`. Опциональный ключ `Cron` задаёт
+cron-выражение в UTC (Cronos: 5 полей или 6 полей с секундами);
+`PairTradingAlgoBase.ProcessBook` обрабатывает книги, время которых попадает в
+минуты, выбранные выражением (секунды стакана игнорируются).
 
 ### Market.Gateways.Tinvest
 
@@ -329,9 +331,9 @@ JSON-массивы `Asset`: акции (SBER, GAZP, LKOH, OZON, YNDX и др.) 
 `BacktestExecutionOptions` задаёт проскальзывание (`SlippagePercent`,
 меняет цену исполнения), комиссию (`CommissionPercent`), максимальный объём
 одного трейда (`MaxTradeQty`, `0` — не дробить) и долю доступной ликвидности
-уровня (`MaxLevelParticipation`). Диапазон времени суток задаётся в параметрах
-стратегии `From`/`To` (например, `09:30`) и фильтруется в
-`PairTradingAlgoBase.ProcessBook`; дата стакана не учитывается.
+уровня (`MaxLevelParticipation`). Расписание задаётся cron-выражением в
+параметре стратегии `Cron` (UTC) и проверяется в
+`PairTradingAlgoBase.ProcessBook`; книги вне выбранных минут игнорируются.
 Объёмы в заявках задаются в лотах, а
 `MyTrade.Qty` — в штуках (лоты умножаются на `LotSize` инструмента).
 Комиссия возвращается отдельной записью `CommissionEntry` и накапливается в
@@ -408,5 +410,5 @@ dotnet test tests/Market.Backtest.Tests/Market.Backtest.Tests.csproj
   `AlgoFactory.Create`.
 - Параметры стратегии описываются ключами `AlgoMetadata.Keys` и передаются в
   `algoParams` при создании. Значения могут быть JSON-числами или строками;
-  время (`From`/`To`) задаётся строкой вида `09:30`.
+  расписание (`Cron`) задаётся cron-выражением, например `* 9-17 * * 1-5`.
 

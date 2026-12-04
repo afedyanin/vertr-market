@@ -1,12 +1,12 @@
-﻿using Market.Core.Models;
+﻿using Market.Core.Common;
+using Market.Core.Models;
 
 namespace Market.Core.Algos.PairTrading;
 
 public abstract class PairTradingAlgoBase : IPairTradingAlgo
 {
     private readonly object _sync = new();
-    private readonly TimeOnly? _from;
-    private readonly TimeOnly? _to;
+    private readonly CronSchedule? _schedule;
 
     protected OrderBookDepth? _lastDepthX;
     protected OrderBookDepth? _lastDepthY;
@@ -25,14 +25,11 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
         StrategyId = metadata.StrategyId;
         AlgoParams = metadata.AlgoParams;
 
-        _from = metadata.GetOptionalTime(AlgoMetadata.Keys.From);
-        _to = metadata.GetOptionalTime(AlgoMetadata.Keys.To);
+        var cron = metadata.GetOptionalString(AlgoMetadata.Keys.Cron);
 
-        if (_from.HasValue && _to.HasValue && _from.Value > _to.Value)
+        if (cron is not null)
         {
-            throw new ArgumentException(
-                $"'{AlgoMetadata.Keys.From}' must not be later than '{AlgoMetadata.Keys.To}'.",
-                nameof(metadata));
+            _schedule = CronSchedule.Parse(cron);
         }
     }
 
@@ -45,7 +42,7 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
                 return null;
             }
 
-            if (IsOutsideTimeRange(book.Timestamp))
+            if (IsOutsideSchedule(book.Timestamp))
             {
                 return null;
             }
@@ -75,10 +72,6 @@ public abstract class PairTradingAlgoBase : IPairTradingAlgo
     protected abstract PairTradingSignal? ProcessTickX();
     protected abstract PairTradingSignal? ProcessTickY();
 
-    private bool IsOutsideTimeRange(DateTime timestamp)
-    {
-        var time = TimeOnly.FromDateTime(timestamp);
-        return (_from.HasValue && time < _from.Value)
-            || (_to.HasValue && time > _to.Value);
-    }
+    private bool IsOutsideSchedule(DateTime timestamp)
+        => _schedule is not null && !_schedule.IsMatch(timestamp);
 }

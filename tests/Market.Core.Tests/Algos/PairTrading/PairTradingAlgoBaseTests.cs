@@ -8,53 +8,52 @@ public class PairTradingAlgoBaseTests
 {
     private const ushort AssetX = 1;
     private const ushort AssetY = 2;
+    private const string TradingCron = "* 9-17 * * *";
 
-    private static readonly TimeOnly From = new(9, 0);
-    private static readonly TimeOnly To = new(18, 0);
     private static readonly DateTime TradingDay = new(2026, 12, 2, 0, 0, 0, DateTimeKind.Utc);
     private static readonly OrderBookLevel[] Bids = [new(100.0, 1.0)];
     private static readonly OrderBookLevel[] Asks = [new(101.0, 1.0)];
 
     [Test]
-    public void ProcessBook_TimeBeforeFrom_IsIgnored()
+    public void ProcessBook_TimeBeforeSchedule_IsIgnored()
     {
         var algo = CreateAlgo();
 
-        var signal = algo.ProcessBook(CreateBook(AssetX, At(From).AddSeconds(-1)));
+        var signal = algo.ProcessBook(CreateBook(AssetX, At(8, 59, 59)));
 
         Assert.That(signal, Is.Null);
     }
 
     [Test]
-    public void ProcessBook_TimeAfterTo_IsIgnored()
+    public void ProcessBook_TimeAfterSchedule_IsIgnored()
     {
         var algo = CreateAlgo();
 
-        var signal = algo.ProcessBook(CreateBook(AssetX, At(To).AddSeconds(1)));
+        var signal = algo.ProcessBook(CreateBook(AssetX, At(18, 0, 0)));
 
         Assert.That(signal, Is.Null);
     }
 
     [Test]
-    public void ProcessBook_BoundariesAreInclusive()
+    public void ProcessBook_ScheduleBoundaries_AreInclusive()
     {
         var algo = CreateAlgo();
 
-        Assert.That(algo.ProcessBook(CreateBook(AssetX, At(From))), Is.Null);
-        Assert.That(algo.ProcessBook(CreateBook(AssetY, At(To))), Is.Not.Null);
+        Assert.That(algo.ProcessBook(CreateBook(AssetX, At(9, 0, 0))), Is.Null);
+        Assert.That(algo.ProcessBook(CreateBook(AssetY, At(17, 59, 59))), Is.Not.Null);
     }
 
     [Test]
-    public void ProcessBook_BookOutsideRange_DoesNotReplaceLastDepth()
+    public void ProcessBook_SecondsWithinMatchedMinute_AreIgnored()
     {
         var algo = CreateAlgo();
 
-        Assert.That(algo.ProcessBook(CreateBook(AssetX, At(From).AddHours(-1))), Is.Null);
-        Assert.That(algo.ProcessBook(CreateBook(AssetY, At(From))), Is.Null);
+        Assert.That(algo.ProcessBook(CreateBook(AssetX, At(9, 0, 30))), Is.Null);
+        Assert.That(algo.ProcessBook(CreateBook(AssetY, At(9, 0, 59))), Is.Not.Null);
     }
 
     [Test]
-    public void ProcessBook_DatePartIsIgnored_UsesTimeOfDay()
+    public void ProcessBook_DatePartIsIgnored_UsesCronSchedule()
     {
         var algo = CreateAlgo();
 
@@ -62,12 +61,21 @@ public class PairTradingAlgoBaseTests
             algo.ProcessBook(CreateBook(AssetX, new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc))),
             Is.Null);
         Assert.That(
-            algo.ProcessBook(CreateBook(AssetY, new DateTime(2026, 12, 5, 18, 0, 0, DateTimeKind.Utc))),
+            algo.ProcessBook(CreateBook(AssetY, new DateTime(2026, 12, 5, 17, 59, 0, DateTimeKind.Utc))),
             Is.Not.Null);
     }
 
     [Test]
-    public void ProcessBook_NoRangeConfigured_ProcessesBook()
+    public void ProcessBook_BookOutsideSchedule_DoesNotReplaceLastDepth()
+    {
+        var algo = CreateAlgo();
+
+        Assert.That(algo.ProcessBook(CreateBook(AssetX, At(8, 0, 0))), Is.Null);
+        Assert.That(algo.ProcessBook(CreateBook(AssetY, At(9, 0, 0))), Is.Null);
+    }
+
+    [Test]
+    public void ProcessBook_NoScheduleConfigured_ProcessesBook()
     {
         var algo = new StubPairTradingAlgo(CreateMetadata());
 
@@ -76,19 +84,15 @@ public class PairTradingAlgoBaseTests
     }
 
     [Test]
-    public void Constructor_FromLaterThanTo_Throws()
+    public void Constructor_InvalidCron_Throws()
     {
-        var metadata = CreateMetadata(
-            AlgoMetadata.Keys.From, "19:00",
-            AlgoMetadata.Keys.To, "18:00");
+        var metadata = CreateMetadata(AlgoMetadata.Keys.Cron, "not a cron expression");
 
         Assert.Throws<ArgumentException>(() => _ = new StubPairTradingAlgo(metadata));
     }
 
     private static StubPairTradingAlgo CreateAlgo()
-        => new(CreateMetadata(
-            AlgoMetadata.Keys.From, "09:00",
-            AlgoMetadata.Keys.To, "18:00"));
+        => new(CreateMetadata(AlgoMetadata.Keys.Cron, TradingCron));
 
     private static AlgoMetadata CreateMetadata(params string[] keyValuePairs)
     {
@@ -109,8 +113,8 @@ public class PairTradingAlgoBaseTests
         };
     }
 
-    private static DateTime At(TimeOnly time)
-        => TradingDay.Add(time.ToTimeSpan());
+    private static DateTime At(int hour, int minute, int second)
+        => TradingDay.AddHours(hour).AddMinutes(minute).AddSeconds(second);
 
     private static OrderBookDepth CreateBook(ushort assetId, DateTime timestamp)
         => new(timestamp, assetId, Bids, Asks);
