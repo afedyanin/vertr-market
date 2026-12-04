@@ -17,23 +17,28 @@
 - [Потоки данных в Redis](#потоки-данных-в-redis)
 - [Формат файлов order books](#формат-файлов-order-books)
 - [Наблюдаемость](#наблюдаемость)
-- [Тесты и бенчмарки](#тесты-и-бенчмарки)
+- [Тесты и бэктесты](#тесты-и-бэктесты)
 - [Ограничения и известные проблемы](#ограничения-и-известные-проблемы)
 - [Разработка](#разработка)
 
 ## Архитектура
 
-Основные процессы:
+Основные компоненты:
 
-1. **Market.Gateways.Tinvest** подписывается на стрим стаканов T-Invest,
-   публикует стаканы в Redis и исполняет торговые сигналы через T-Invest API.
+1. **Market.Gateways.Tinvest** подписывается на стримы стаканов и сделок
+   T-Invest, публикует стаканы в Redis, принимает сигналы стратегий,
+   конвертирует их в ордера через `RiskEngine` (хедж-коэффициент, фильтр по
+   комиссиям, лимиты лотов), исполняет ордера через T-Invest API и публикует
+   исполнения (`MyTrade`) и комиссии (`CommissionEntry`) обратно в Redis.
 2. **Market.Host** получает стаканы из Redis, прогоняет их через активные
-   стратегии, публикует сигналы и обновляет позиции/портфели по сделкам.
-   После каждой фактической сделки портфель передаёт стратегии сверенную
-   позицию (`ReconcilePosition`), поэтому выход считается от исполненного
-   объёма, а не от намерения стратегии.
+   стратегии, публикует сигналы и обновляет портфели по сделкам и комиссиям,
+   поступающим от гейтвея.
 3. **Market.FileWriter** записывает поток стаканов в сжатые файлы для
    последующего анализа и воспроизведения.
+
+Бэктесты (`tests/Market.Backtest.Tests`) работают офлайн: те же файлы
+стаканов прогоняются через стратегию и `RiskEngine` с эмулятором исполнения
+`BacktestOrderExecution`.
 
 ## Быстрый старт
 
@@ -153,17 +158,16 @@ dotnet run --project src/Market.FileWriter
 
 | Проект | Назначение |
 |---|---|
-| `src/Market.Core` | Доменная модель, стратегии, фильтры Калмана, калькуляторы лотов, чтение файлов стаканов |
-| `src/Market.Gateways.Tinvest` | Web API и фоновые сервисы T-Invest: стримы стаканов/сделок, исполнение ордеров, REST-прокси |
-| `src/Market.Host` | Web API управления стратегиями и портфелями, runtime стратегий |
-| `src/Market.Infrastructure` | Redis publishers/subscribers, реализации репозиториев, общие сервисы |
-| `src/Market.ApiClient` | DTO-контракты ответов Host API. HTTP-клиент (Refit) пока не реализован |
+| `src/Market.Core` | Доменная модель, стратегии, фильтры Калмана, `RiskEngine`, `HedgeCalculator`, `AlgoFactory`, обработка ордеров и сделок |
+| `src/Market.Gateways.Tinvest` | Web API и фоновые сервисы T-Invest: стримы стаканов/сделок, `RiskEngineService`, исполнение ордеров, REST-прокси |
+| `src/Market.Host` | Web API управления стратегиями и портфелями, runtime стратегий, обновление портфелей по сделкам и комиссиям |
+| `src/Market.Infrastructure` | Redis publishers/subscribers, `FileStore` (чтение стаканов и метаданных стратегий), репозитории, `PairTradingStrategyWrapper` |
+| `src/Market.ApiClient` | DTO-контракты ответов Host API и запросов гейтвея. HTTP-клиент (Refit) пока не реализован |
 | `src/Market.FileWriter` | Утилита записи потока стаканов из Redis в `books_YYYY-MM-DD.bin.gz` (каталог настраивается) |
-| `src/Market.BacktestEngine` | Консольный бэктестер: прогон стратегии по записанным стаканам в `Portfolio` JSON |
-| `tests/Market.Core.Tests` | NUnit-тесты ядра |
-| `tests/Market.Infrastructure.Tests` | NUnit-тесты инфраструктуры |
-| `tests/Market.BacktestEngine.Tests` | NUnit-тесты параметров и runner консольного бэктестера |
-| `tests/Market.Benchmarks` | NBomber-бенчмарк |
+| `tests/Market.Core.Tests` | NUnit-тесты ядра (фильтр, хедж-калькулятор, модели, чтение файлов стаканов) |
+| `tests/Market.Infrastructure.Tests` | NUnit-тесты инфраструктуры (статические данные, загрузчик метаданных) |
+| `tests/Market.Backtest.Tests` | Бэктесты: harness (`BacktestRun`, `BacktestOrderExecution`) и NUnit-тесты по записанным стаканам |
+| `tests/Market.FileWriter.Tests` | NUnit-тесты записи стаканов в файлы |
 
 ## HTTP API
 
@@ -190,17 +194,24 @@ curl -X POST http://localhost:7001/algos \
   -H "Content-Type: application/json" \
   -d '{
     "strategyId": "3fa85f64-5717-4562-b3fc-2c963f66afa8",
-    "assetX": 1,
-    "assetY": 5,
-    "algoType": "KalmanMidPriceAlgo",
+    "assetX": 10,
+    "assetY": 12,
+    "algoType": "KalmanFilterBasicStrategy",
     "algoParams": {
-      "LotSizeX": 1,
-      "LotSizeY": 100,
-      "InitialBeta": 1.0,
-      "InitialErrorCovariance": 1.0
+      "Delta": 1e-6,
+      "ObsNoise": 1.5,
+      "EntryThreshold": 5.0,
+      "ExitThreshold": 0.001,
+      "WarmupTicks": 50,
+      "PriceRatio": 1.0
     }
   }'
 ```
+
+`assetX`/`assetY` — числовые идентификаторы инструментов (`ushort id` из
+справочников `JsonStaticData`). Ключи `algoParams` определены в
+`AlgoMetadata.Keys`; единственный зарегистрированный в `AlgoFactory` тип
+стратегии — `KalmanFilterBasicStrategy`.
 
 ### Market.Gateways.Tinvest
 
@@ -234,25 +245,29 @@ curl -X POST http://localhost:7001/algos \
 |---|---|---|---|
 | `ConnectionStrings:Redis` | `ConnectionStrings__Redis` | `localhost:6379` | В Docker — `redis:6379` |
 | `StaticDataDirectory` | `StaticDataDirectory` | `JsonStaticData` | Каталог JSON-справочников `Market.Host` |
+| `TinvestSettings:InvestApiSettings:AppName` | `TinvestSettings__InvestApiSettings__AppName` | `VERTR` | Имя приложения для T-Invest API |
 | `TinvestSettings:InvestApiSettings:AccessToken` | `TinvestSettings__InvestApiSettings__AccessToken` | `<API_TOKEN>` | Секрет, только через env/secret store |
 | `TinvestSettings:InvestApiSettings:Sandbox` | `TinvestSettings__InvestApiSettings__Sandbox` | `true` | Sandbox-режим |
 | `TinvestSettings:AccountId` | `TinvestSettings__AccountId` | sandbox-id | Счёт для ордеров |
-| `TinvestSettings:Subscriptions` | `TinvestSettings__Subscriptions__0`, `__1`, … | список тикеров | Формат `CLASSCODE:TICKER` |
+| `TinvestSettings:Subscriptions` | `TinvestSettings__Subscriptions__0`, `__1`, … | список тикеров MOEX | Формат `CLASSCODE:TICKER` (акции + фьючерсы) |
 | `TinvestSettings:OrderBookDepth` | `TinvestSettings__OrderBookDepth` | `10` | Допустимо 1, 10, 20, 30, 40, 50 |
-| `TinvestSettings:DataStreamEnabled` | `TinvestSettings__DataStreamEnabled` | `true` | Подписка на стаканы |
-| `TinvestSettings:TradesStreamEnabled` | `TinvestSettings__TradesStreamEnabled` | `true` | Подписка на сделки |
+| `TinvestSettings:DataStreamEnabled` | `TinvestSettings__DataStreamEnabled` | `false` | Стрим стаканов; в Docker-профиле — `true` |
+| `TinvestSettings:TradesStreamEnabled` | `TinvestSettings__TradesStreamEnabled` | `false` | Стрим сделок по ордерам; в Docker-профиле — `true` |
 | `TinvestSettings:StaticDataDirectory` | `TinvestSettings__StaticDataDirectory` | `JsonStaticData` | Каталог JSON-справочников |
-| `TinvestSettings:OrderRequestTimeout` | `TinvestSettings__OrderRequestTimeout` | `10s` | Таймаут запроса ордера |
+| `TinvestSettings:OrderRequestTimeout` | `TinvestSettings__OrderRequestTimeout` | `10s` | Таймаут запроса ордера; исход — `Unknown` |
 | `TinvestSettings:SignalMaxAge` | `TinvestSettings__SignalMaxAge` | `5s` | Устаревшие сигналы отбрасываются |
+| `TinvestSettings:FeeRate` | `TinvestSettings__FeeRate` | `0` | Ставка комиссии (доля оборота); используется `RiskEngine` для фильтрации сигналов |
 | `FileWriterSettings:OutputDirectory` | `FileWriterSettings__OutputDirectory` | `books` | Каталог для `books_YYYY-MM-DD.bin.gz`; в Docker — `/data/books` |
-| `MarketApiSettings:BaseUrl` | `MarketApiSettings__BaseUrl` | — | Сейчас не используется |
 | `TinvestSettings:OutputDirectory` | — | `tinvest` | Сейчас не используется |
 | `TinvestSettings:TradeAggergationInterval` | — | `5s` | Сейчас не используется |
 
-`JsonStaticData` содержит полный набор инструментов, `JsonStaticDataTest` —
-минимальный набор `TQBR:AFKS` и `TQBR:AFLT` для Docker-профиля по умолчанию.
-Пустые элементы в `Subscriptions` игнорируются, поэтому Docker-профиль
-переопределяет массив из `appsettings.json` только двумя подписками.
+`JsonStaticData` (каталог гейтвея) содержит описания инструментов MOEX —
+JSON-массивы `Asset`: акции (SBER, GAZP, LKOH, OZON, YNDX и др.) и фьючерсы
+`SPBFUT` на них. У каждого инструмента есть локальный числовой `id`
+(`ushort`), который используется как `assetId` в Redis-каналах, стратегиях и
+портфелях. Пустые элементы в `Subscriptions` игнорируются. Docker-профиль
+(`appsettings.Docker.json`) включает стримы (`DataStreamEnabled`,
+`TradesStreamEnabled`), но не переопределяет список подписок.
 
 ## Потоки данных в Redis
 
@@ -261,22 +276,26 @@ curl -X POST http://localhost:7001/algos \
 | Канал | Публикует | Читает | Payload |
 |---|---|---|---|
 | `books:{assetId}` | `Market.Gateways.Tinvest` | `Market.Host`, `Market.FileWriter` | `OrderBookDepth` |
-| `trades:{assetId}` | `Market.Gateways.Tinvest` | `Market.Host` | `MyTrade` |
 | `signals:{assetX}:{assetY}` | `Market.Host` | `Market.Gateways.Tinvest` | `PairTradingSignal` |
-| `orders:requests:{assetId}` | `Market.Gateways.Tinvest` | внешние потребители | `PostOrderRequest` |
+| `trades:{assetId}` | `Market.Gateways.Tinvest` | `Market.Host` | `MyTrade` — исполнения с привязкой к стратегии и сигналу |
+| `commissions:{assetId}` | `Market.Gateways.Tinvest` | `Market.Host` | `CommissionEntry` — комиссия по ордеру |
+| `orders:requests:{assetId}` | `Market.Gateways.Tinvest` | внешние потребители | запрос ордера T-Invest |
 | `orders:responses:{assetId}` | `Market.Gateways.Tinvest` | внешние потребители | ответ T-Invest |
 | `orders:errors:{assetId}` | `Market.Gateways.Tinvest` | внешние потребители | `OrderErrorEvent` (ошибка/таймаут) |
-| `orders:trades:{assetId}` | `Market.Gateways.Tinvest` | внешние потребители | `OrderTrades` |
+| `orders:trades:{assetId}` | `Market.Gateways.Tinvest` | внешние потребители | `OrderTrades` — сырые данные стрима сделок |
 
 Публикация выполняется с `CommandFlags.FireAndForget`, поэтому доставка не
 гарантируется. Это pub/sub, а не очередь: при отсутствии подписчика сообщение
 теряется.
 
-Если одна нога пары отклонена биржей, исполненная нога закрывается обратным
-рыночным ордером. Если состояние второй ноги неизвестно (таймаут, сетевой
-сбой), автоматическое хеджирование не выполняется — сервис пишет
-`Critical` и останавливает хост, чтобы позиция не была закрыта дважды без
-участия оператора.
+Исход отправки ордера классифицируется как `Succeeded`, `DefinitelyFailed`
+(отклонён биржей) или `Unknown` (таймаут, сетевой сбой — состояние ордера
+неизвестно). При ошибках и неизвестном состоянии публикуется
+`OrderErrorEvent` в `orders:errors:{assetId}`; автоматическое закрытие
+(«слепой» хедж) второй ноги пары не выполняется — требуется участие
+оператора. При фатальных сбоях `RiskEngineService` и движка исполнения
+сервис пишет `Critical` и останавливает процесс, чтобы ордера не остались
+без контроля.
 
 ## Формат файлов order books
 
@@ -286,23 +305,28 @@ curl -X POST http://localhost:7001/algos \
 - gzip-сжатый поток;
 - батчи `List<OrderBookDepth>` по 1000 записей или раз в 5 секунд;
 - сериализация MessagePack;
-- чтение — `Market.Core.FileStore.OrderBookFileReader.ReadAsync`.
+- файл открывается в режиме `Append` и ротируется по дням;
+- чтение — `Market.Infrastructure.FileStore.OrderBookFileReader.ReadAsync`.
 
-Файлы примера лежат в `tests/Market.Core.Tests/Data`. Полный прогон с
-исполнением сигналов, сверкой позиции и закрытием открытых позиций в конце
-есть в `KalmanFilterBasicStrategyTestsBack` и в консольном
-`Market.BacktestEngine`. Исполнение делает эмулятор
-`Market.Infrastructure.BacktestOrderExecution`: он принимает
-`PairTradingSignal` и возвращает `MyTrade[]`, исполняя заявки по уровням
-стакана. Проскальзывание и комиссия задаются в процентах, а
-`BacktestExecutionOptions` управляет дроблением на трейды
-(`MaxTradeLots`) и долей доступной ликвидности (`MaxLevelParticipation`).
-Проскальзывание меняет цену исполнения, комиссия пишется в отдельное поле
-`MyTrade.Commission` и уменьшает `Cash` портфеля.
-Сигналы задаются в лотах, а `MyTrade.Qty` и количества в `Portfolio` — в
-штуках: эмулятор умножает исполненные лоты на размер лота инструмента из
-`IStaticDataProvider` (по `assetId` из стаканов сигнала).
-Если ликвидности в стакане не хватает, заявка исполняется частично.
+Файлы примера лежат в `tests/Market.Core.Tests/Books` и
+`tests/Market.Backtest.Tests/Data/Books`.
+
+Бэктест выполняется harness'ом `tests/Market.Backtest.Tests/Harness`:
+`BacktestRun` читает стаканы, метаданные стратегии
+(`AlgoMetadataLoader`) и справочники инструментов
+(`JsonStaticDataProvider`), прогоняет их через стратегию и `RiskEngine`, а в
+конце принудительно закрывает оставшиеся позиции финальным сигналом
+`Close`. Исполнение делает эмулятор `BacktestOrderExecution`: он принимает
+`PairTradingSignal` и `PostOrderRequest` и исполняет заявку по уровням
+стакана (покупка — по ask, продажа — по bid).
+`BacktestExecutionOptions` задаёт проскальзывание (`SlippagePercent`,
+меняет цену исполнения), комиссию (`CommissionPercent`), максимальный объём
+одного трейда (`MaxTradeQty`, `0` — не дробить) и долю доступной ликвидности
+уровня (`MaxLevelParticipation`). Объёмы в заявках задаются в лотах, а
+`MyTrade.Qty` — в штуках (лоты умножаются на `LotSize` инструмента).
+Комиссия возвращается отдельной записью `CommissionEntry` и накапливается в
+`Portfolio`. Если ликвидности в стакане не хватает, заявка исполняется
+частично. История позиций сохраняется снимками `PortfolioSnapshot`.
 
 ## Наблюдаемость
 
@@ -316,7 +340,7 @@ curl -X POST http://localhost:7001/algos \
   collector/Jaeger в `infra/compose.yaml` закомментирован. В текущей
   конфигурации трейсы фактически никуда не отправляются.
 
-## Тесты и бенчмарки
+## Тесты и бэктесты
 
 ```bash
 # Все тесты
@@ -325,23 +349,24 @@ dotnet test Market.slnx
 # Только тесты ядра
 dotnet test tests/Market.Core.Tests/Market.Core.Tests.csproj
 
-# Бенчмарк NBomber (около 60 секунд)
-dotnet run --project tests/Market.Benchmarks
-
 # Бэктест стратегии по записанным стаканам
-dotnet run --project src/Market.BacktestEngine -- \
-  --data tests/Market.Core.Tests/Data/books_2026-10-05.bin.gz \
-  --metadata src/Market.BacktestEngine/examples/kalman-filter-basic.json
+dotnet test tests/Market.Backtest.Tests/Market.Backtest.Tests.csproj
 ```
 
-`Market.BacktestEngine` работает офлайн: читает файл стаканов, метаданные
-стратегии и сохраняет итоговый `Portfolio` в JSON. Подробности и параметры —
-в `src/Market.BacktestEngine/README.md`.
+`Market.Backtest.Tests` работает офлайн:
+`BacktestRunTests.CanRunSimpleBacktest` читает файл стаканов
+(`Data/Books`), метаданные стратегии (`Data/Strategies/basic_01.json`) и
+справочники инструментов (`Data/StaticData`), а затем выводит в консоль
+итоговый `Portfolio`, список сигналов и историю позиций.
+`CollectMarketStatsTest` собирает базовую статистику (Min/Max/Median/StdDev)
+по Beta, Spread и ZScore фильтра на записанных стаканах.
 
 ## Ограничения и известные проблемы
 
 - **Состояние в памяти.** Стратегии и портфели хранятся в
   `ConcurrentDictionary` и теряются при перезапуске Host.
+- **Один тип стратегии.** В `AlgoFactory` зарегистрирована только
+  `KalmanFilterBasicStrategy`.
 - **Нет обновления стратегий.** `POST /algos` только создаёт запись; повторный
   `strategyId` возвращает `400`. Endpoint’а статуса нет.
 - **Нет аутентификации и авторизации** у Web API. Не выставляйте порты в

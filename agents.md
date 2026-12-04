@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Инструкции для AI-агентов и разработчиков, работающих с репозиторием `vertr-market`.
-Перед изменениями прочитайте этот файл, [README.md](README.md) и README затрагиваемого проекта.
+Перед изменениями прочитайте этот файл и [README.md](README.md).
 
 ## 1. О проекте
 
@@ -19,11 +19,13 @@ Compose.
 ```text
 T-Invest API
   └─ Market.Gateways.Tinvest
-       ├─ books:{assetId}   (OrderBookDepth, JSON) ─┬─ Market.Host
-       │                                            └─ Market.FileWriter
-       ├─ trades:{assetId}  (MyTrade, JSON) ───────── Market.Host
-       └─ signals:{assetX}:{assetY} (PairTradingSignal, JSON) ← Market.Host
-            └─ исполнение ордеров, отчёты в orders:*
+       ├─ books:{assetId}        (OrderBookDepth, JSON) ─┬─ Market.Host
+       │                                                 └─ Market.FileWriter
+       ├─ signals:{assetX}:{assetY} (PairTradingSignal, JSON) ← Market.Host
+       │    └─ RiskEngine → ордера; отчёты в orders:requests/responses/errors
+       ├─ trades:{assetId}       (MyTrade, JSON) ─────────── Market.Host
+       ├─ commissions:{assetId}  (CommissionEntry, JSON) ─── Market.Host
+       └─ orders:trades:{assetId} (OrderTrades, JSON) ────── внешние потребители
 ```
 
 - Обмен между процессами — Redis pub/sub с JSON-сериализацией. Доставка не
@@ -31,22 +33,25 @@ T-Invest API
 - `Market.FileWriter` складывает стаканы в gzip-файлы (`books_YYYY-MM-DD.bin.gz`)
   батчами `List<OrderBookDepth>` по 1000 записей или раз в 5 секунд через
   MessagePack.
-- `Market.BacktestEngine` офлайн читает те же файлы и прогоняет стратегию через
-  эмулятор исполнения.
+- Бэктесты (`tests/Market.Backtest.Tests`) офлайн читают те же файлы и
+  прогоняют стратегию и `RiskEngine` через эмулятор исполнения
+  `BacktestOrderExecution`.
 
 ### Карта репозитория
 
 | Путь | Назначение |
 |---|---|
-| `src/Market.Core` | Доменная модель, стратегии, фильтры Калмана, `AlgoFactory`, чтение файлов стаканов |
-| `src/Market.Infrastructure` | Redis publishers/subscribers, `BacktestOrderExecution`, сверка позиций, execution-хелперы |
-| `src/Market.Gateways.Tinvest` | Web API и фоновые сервисы T-Invest: стримы, исполнение ордеров |
-| `src/Market.Host` | Web API стратегий/портфелей, runtime стратегий |
+| `src/Market.Core` | Доменная модель, стратегии, фильтры Калмана, `AlgoFactory`, `RiskEngine`, `HedgeCalculator`, обработка ордеров/сделок |
+| `src/Market.Infrastructure` | Redis publishers/subscribers, `FileStore` (чтение стаканов, загрузчик метаданных), репозитории, `PairTradingStrategyWrapper`, `StrategyRegistry` |
+| `src/Market.Gateways.Tinvest` | Web API и фоновые сервисы T-Invest: стримы, `RiskEngineService`, исполнение ордеров |
+| `src/Market.Host` | Web API стратегий/портфелей, runtime стратегий, обновление портфелей по сделкам и комиссиям |
 | `src/Market.FileWriter` | Запись потока стаканов из Redis в файлы |
-| `src/Market.BacktestEngine` | Консольный бэктестер, JSON-результат `Portfolio` |
 | `src/Market.ApiClient` | DTO-контракты Host API |
-| `tests/*` | NUnit-тесты; тестовые данные — в `Books/` и `Data/` |
-| `docs/` | Исследовательские материалы (на русском) |
+| `tests/Market.Core.Tests` | Тесты ядра; записи стаканов — в `Books/` |
+| `tests/Market.Infrastructure.Tests` | Тесты инфраструктуры; справочники — в `JsonStaticData/` |
+| `tests/Market.Backtest.Tests` | Бэктест-harness (`Harness/`) и тесты; данные — в `Data/Books`, `Data/Strategies`, `Data/StaticData` |
+| `tests/Market.FileWriter.Tests` | Тесты записи стаканов |
+| `docs/` | Исследовательские материалы (на русском): `kalman_filter_params.md` |
 | `infra/compose.yaml` | Redis, RedisInsight, Grafana, Prometheus |
 | `compose.yaml` | `host`, `tinvest`, `filewriter` |
 
@@ -81,7 +86,7 @@ Get-ChildItem -Recurse -Filter *.cs |
 
 Команда должна ничего не выводить.
 
-Документация (`README.md`, `docs/`, README проектов) ведётся на русском языке,
+Документация (`README.md`, `agents.md`, `docs/`) ведётся на русском языке,
 если явно не попросили иначе.
 
 ### 2.2. Правила кодирования
@@ -146,38 +151,42 @@ Get-ChildItem -Recurse -Filter *.cs |
 ### 3.1. Направление зависимостей
 
 ```text
-Market.Core  ←  Market.Infrastructure  ←  Market.Host / TInvest / FileWriter / BacktestEngine
+Market.Core  ←  Market.Infrastructure  ←  Market.Host / TInvest / FileWriter
+                                       ←  tests/Market.Backtest.Tests
 ```
 
 - `Market.Core` не должен зависеть от инфраструктуры, ASP.NET Core, Redis или
   T-Invest SDK.
-- Redis, T-Invest, файловый ввод-вывод и эмуляция исполнения живут в
-  `Market.Infrastructure` или в приложениях.
+- Redis, T-Invest и файловый ввод-вывод живут в `Market.Infrastructure` или в
+  приложениях; эмуляция исполнения — в `tests/Market.Backtest.Tests/Harness`.
 - Общие контракты и модели — в `Market.Core.Models`.
 
 ### 3.2. Новая стратегия
 
-1. Реализуйте `IPairTradingAlgo` (`ProcessBook`), при необходимости —
-   `IPositionReconcilable`.
+1. Реализуйте `IPairTradingAlgo` (`ProcessBook`); для стратегий, работающих с
+   парой стаканов, наследуйтесь от `PairTradingAlgoBase`.
 2. Валидируйте параметры в конструкторе; для некорректных значений бросайте
    `ArgumentException`/`ArgumentOutOfRangeException` с английским сообщением.
 3. Добавьте ключи параметров в `AlgoMetadata.Keys` и регистрацию в
    `AlgoFactory.Create`.
-4. Добавьте пример метаданных в `src/Market.BacktestEngine/examples/`.
+4. Добавьте пример метаданных для бэктеста в
+   `tests/Market.Backtest.Tests/Data/Strategies/`.
 5. Покройте логику тестами в `tests/Market.Core.Tests`; при необходимости —
-   бэктест-тестом.
-6. Обновите `README.md` и `src/Market.BacktestEngine/README.md`, если изменились
-   параметры или поведение.
+   бэктестом в `tests/Market.Backtest.Tests`.
+6. Обновите `README.md`, если изменились параметры или поведение.
 
-Текущие стратегии: `KalmanMidPriceAlgo`, `KalmanHalfLifeMidPriceAlgo`,
-`DynamicKalmanMidPriceAlgo`, `DynamicKalmanVwapAlgo`, `KalmanFilterBasicStrategy`,
-`RandomPairTradingStrategy`, `DummyRandomAlgo`.
+Текущие стратегии: `KalmanFilterBasicStrategy` (на базе `PairTradingAlgoBase`
+и `PairKalmanFilter`) — единственная регистрация в `AlgoFactory`. Ключи
+параметров в `AlgoMetadata.Keys`: `Delta`, `ObsNoise`, `EntryThreshold`,
+`ExitThreshold`, `WarmupTicks`, `PriceRatio`, `MaxHoldingSeconds`
+(объявлен, но стратегиями пока не используется).
 
 ### 3.3. Redis и сериализация
 
-Каналы: `books:{assetId}`, `trades:{assetId}`, `signals:{assetX}:{assetY}`,
-`orders:requests:{assetId}`, `orders:responses:{assetId}`,
-`orders:errors:{assetId}`, `orders:trades:{assetId}`.
+Каналы: `books:{assetId}`, `trades:{assetId}`, `commissions:{assetId}`,
+`signals:{assetX}:{assetY}`, `orders:requests:{assetId}`,
+`orders:responses:{assetId}`, `orders:errors:{assetId}`,
+`orders:trades:{assetId}`.
 
 - Не меняйте имена каналов и JSON-ключи без миграции всех потребителей.
 - Публикация идёт с `FireAndForget`; не полагайтесь на гарантированную доставку.
@@ -201,12 +210,29 @@ Market.Core  ←  Market.Infrastructure  ←  Market.Host / TInvest / FileWriter
 
 ### 3.5. Исполнение ордеров
 
-- Движок исполнения идемпотентен, использует TTL, таймауты и сериализацию
-  сигналов по стратегии. Не ломайте эти инварианты.
-- Если вторая нога пары в неизвестном состоянии, автоматическое закрытие не
-  выполняется — требуется ручное вмешательство. Не добавляйте «слепой» хедж.
-- Комиссия приходит на весь ордер, а сделки — по одной; распределение комиссии
-  должно сохранять её сумму.
+- Сигналы и ордера обрабатываются последовательно через `Channel<T>` с одним
+  читателем (`RiskEngineService` → `OrderExecutionEngineService`); не
+  добавляйте параллельную обработку сигналов одной стратегии.
+- `RiskEngineService` отбрасывает устаревшие сигналы (`SignalMaxAge`).
+  `RiskEngine` пропускает сигналы того же направления, что и открытые
+  позиции, требует покрытия ожидаемой прибыли комиссиями (`FeeRate`) и
+  считает лоты обеих ног через `HedgeCalculator` с учётом `Asset.MaxLots`.
+- Исход ордера классифицируется как `Succeeded`, `DefinitelyFailed` или
+  `Unknown` (таймаут `OrderRequestTimeout`). При отказе и неизвестном
+  состоянии публикуется `OrderErrorEvent`; автоматическое закрытие
+  («слепой» хедж) второй ноги не выполняется — требуется ручное
+  вмешательство. Не добавляйте «слепой» хедж.
+- Соответствия `RequestId → StrategyId/SignalId` и `OrderId → RequestId`
+  хранятся с TTL 15 минут (`OrderRequestHandler`); сделки, пришедшие раньше
+  соответствия, буферизуются в `PendingTradeBuffer` с TTL 5 минут.
+  `RequestId` передаётся в T-Invest как клиентский `OrderId`
+  (идемпотичность на стороне биржи). Не ломайте эти инварианты.
+- Комиссия публикуется отдельно на весь ордер (`CommissionEntry` в
+  `commissions:{assetId}`) и не распределяется по сделкам; `Portfolio`
+  накапливает сделки и комиссии независимо.
+- Фатальный сбой сервисов исполнения логируется как `Critical` и
+  останавливает процесс (`StopApplication`). Не заменяйте это поведение
+  «тихим» продолжением работы.
 
 ## 4. Сборка, тесты и данные
 
@@ -217,17 +243,19 @@ dotnet test Market.slnx
 # отдельный проект
 dotnet test tests/Market.Core.Tests/Market.Core.Tests.csproj
 
-# бэктест
-dotnet run --project src/Market.BacktestEngine -- \
-  --data <books_YYYY-MM-DD.bin.gz> \
-  --metadata src/Market.BacktestEngine/examples/kalman-filter-basic.json
+# бэктест по записанным стаканам (NUnit-тест BacktestRunTests)
+dotnet test tests/Market.Backtest.Tests/Market.Backtest.Tests.csproj
 ```
 
 - Тестовый фреймворк — NUnit. Тесты именуются по схеме
   `Method_Scenario_ExpectedResult`.
-- Тестовые записи стаканов лежат в `tests/**/Books` и `tests/**/Data` и
-  копируются в output через `.csproj`. Не перезаписывайте и не удаляйте их без
-  явной просьбы.
+- Тестовые данные: записи стаканов — `tests/Market.Core.Tests/Books` и
+  `tests/Market.Backtest.Tests/Data/Books`; метаданные стратегий —
+  `tests/Market.Backtest.Tests/Data/Strategies`; справочники инструментов —
+  `tests/Market.Backtest.Tests/Data/StaticData` и
+  `tests/Market.Infrastructure.Tests/JsonStaticData`. Данные копируются в
+  output через `.csproj`. Не перезаписывайте и не удаляйте их без явной
+  просьбы.
 - Каталог `books/` в корне — runtime-данные `Market.FileWriter`, он в
   `.gitignore`. Не коммитьте и не редактируйте записи.
 - Часть тестов зависит от локальных данных. Перед выводами о регрессии
@@ -262,8 +290,8 @@ docker compose -f compose.yaml up --build
 
 ## 6. Рабочий процесс агента
 
-1. Прочитайте `AGENTS.md`, `README.md`, `Directory.Build.props`,
-   `.editorconfig` и README конкретного проекта.
+1. Прочитайте `agents.md`, `README.md`, `Directory.Build.props` и
+   `.editorconfig`.
 2. Проверьте `git status`: в рабочем дереве могут быть незакоммиченные изменения
    пользователя. Не перезаписывайте и не откатывайте их.
 3. Сначала исследуйте код и воспроизведите поведение, затем меняйте.
@@ -281,10 +309,8 @@ docker compose -f compose.yaml up --build
 ## 7. Полезные ссылки
 
 - [README.md](README.md) — архитектура, запуск, API, конфигурация, ограничения.
-- [src/Market.BacktestEngine/README.md](src/Market.BacktestEngine/README.md) —
-  параметры бэктестера и примеры запуска.
-- [docs/qty2lots.md](docs/qty2lots.md) — исследование по пересчёту qty в лоты
-  (исторический материал, не источник истины для кода).
+- [docs/kalman_filter_params.md](docs/kalman_filter_params.md) — подбор
+  параметров фильтра Калмана (`delta`, `obsNoise`) для потока стаканов.
 - [Directory.Build.props](Directory.Build.props) — версия .NET и настройки
   сборки/анализаторов.
 - [.editorconfig](.editorconfig) — локальные оверрайды правил кодирования.
