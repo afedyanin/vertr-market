@@ -3,10 +3,11 @@ using Market.Core.Models;
 
 namespace Market.Backtest.Tests;
 
-[TestFixture]
+[TestFixture(Explicit = true)]
 public class BacktestRunTests
 {
     [TestCase("Data\\Books\\books_2026-11-27.bin.gz", "Data\\Strategies\\basic_01.json", "Data\\StaticData")]
+    [Ignore("LongRunning")]
     public async Task CanRunSimpleBacktest(string booksFilePath, string strategyFilePath, string staticDataPath)
     {
         var from = new DateTime(2026, 11, 27, 12, 40, 00, DateTimeKind.Utc);

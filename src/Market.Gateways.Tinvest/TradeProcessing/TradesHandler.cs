@@ -1,9 +1,9 @@
 ﻿using Market.Core.Models;
 using Market.Core.OrderProcessing;
 
-namespace Market.Core.TradeProcessing;
+namespace Market.Gateways.Tinvest.TradeProcessing;
 
-public class TradesHandler
+internal sealed class TradesHandler
 {
     private static readonly TimeSpan PendingTradesTtl = TimeSpan.FromMinutes(5);
 

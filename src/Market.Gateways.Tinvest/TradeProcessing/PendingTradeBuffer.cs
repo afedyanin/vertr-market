@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Market.Core.Models;
 
-namespace Market.Core.TradeProcessing;
+namespace Market.Gateways.Tinvest.TradeProcessing;
 
 /// <summary>
 /// Buffer for trades that arrived before the
@@ -22,7 +22,7 @@ namespace Market.Core.TradeProcessing;
 /// drain it regardless of whether the entry is still in the dictionary.
 /// </para>
 /// </remarks>
-public sealed class PendingTradeBuffer
+internal sealed class PendingTradeBuffer
 {
     private readonly ConcurrentDictionary<string, PendingTradeEntry> _entries;
     private readonly TimeSpan _ttl;

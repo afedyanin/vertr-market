@@ -1,9 +1,9 @@
 ﻿using System.Collections.Concurrent;
-using Microsoft.Extensions.Logging;
+using Market.Core.OrderProcessing;
 
-namespace Market.Core.OrderProcessing;
+namespace Market.Gateways.Tinvest.OrderProcessing;
 
-public class OrderRequestHandler
+internal sealed class OrderRequestHandler
 {
     private static readonly TimeSpan OrderMappingTtl = TimeSpan.FromMinutes(15);
     private readonly ILogger _logger;

@@ -1,9 +1,9 @@
 using Market.Core.Models;
 using Market.Core.OrderProcessing;
-using Market.Gateways.Tinvest.BackgroundServices;
+using Market.Gateways.Tinvest.OrderProcessing;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Market.Gateways.Tinvest.Tests.BackgroundServices;
+namespace Market.Gateways.Tinvest.Tests.OrderProcessing;
 
 [TestFixture]
 public class StrategyRequestQueueTests

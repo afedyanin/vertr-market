@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Market.Core.Models;
 
-namespace Market.Core.TradeProcessing;
+namespace Market.Gateways.Tinvest.TradeProcessing;
 
 /// <summary>
 /// Accumulated trades of a single order awaiting publication of the
@@ -12,7 +12,7 @@ namespace Market.Core.TradeProcessing;
 /// so the caller can drain its own handle even after
 /// the entry has already been removed from the dictionary.
 /// </remarks>
-public sealed class PendingTradeEntry
+internal sealed class PendingTradeEntry
 {
     private readonly ConcurrentQueue<MyTrade> _trades = new();
 

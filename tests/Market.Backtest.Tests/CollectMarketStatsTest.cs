@@ -3,9 +3,11 @@ using Market.Infrastructure.FileStore;
 
 namespace Market.Backtest.Tests;
 
+[TestFixture(Explicit = true)]
 public class CollectMarketStatsTest
 {
     [TestCase("Data\\Books\\books_2026-11-27.bin.gz", 10, 12)]
+    [Ignore("LongRunning")]
     public async Task CanCollectKalmanFilterStats(string booksFilePath, int assetX, int assetY)
     {
         var kalman = new PairKalmanFilter();

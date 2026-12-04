@@ -1,7 +1,7 @@
 using System.Threading.Channels;
 using Market.Core.OrderProcessing;
 
-namespace Market.Gateways.Tinvest.BackgroundServices;
+namespace Market.Gateways.Tinvest.OrderProcessing;
 
 /// <summary>
 /// Executes the order requests of a single strategy strictly one after another.
